@@ -1,7 +1,12 @@
 *.json
+!vercel.json
 *.jsonl
 *.py
 *.jpg
 *.png
+*.zip
+*.bak
+.vercel/
+.env*
 __pycache__/
 test_*.cjs

@@ -1,17 +1,364 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#F3F6F9"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><title>Skill Atlas — Your private skill library</title><link rel="stylesheet" href="./style.css?v=20261118-catalog"><script src="./browser-data.js?v=20261118-catalog" defer></script><script src="./bundled-catalog.js?v=20261118-catalog" defer></script><script src="./web-mode.js?v=20261118-catalog" defer></script><script src="./app.js?v=20261118-catalog" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="./" aria-label="Skill Atlas home"><span class="mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 9-5 9 5-9 5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></svg></span><span>Skill Atlas</span></a><div class="top-actions"><span class="local"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span id="privacyLabel">Local &amp; private</span></span><button id="startOver" class="quiet" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg><span>Change catalog</span></button><button id="evidenceBtn" class="quiet" hidden disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Library health</span></button><button id="theme" class="icon-button" aria-label="Switch color theme" title="Switch color theme"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button></div></header><main id="main" tabindex="-1"><section id="importGate" class="welcome" aria-labelledby="importTitle"><div class="welcome-grid"><div class="welcome-copy">
-<span class="welcome-label">Your private workspace</span><h1 id="importTitle">Good skills deserve<br>a better home.</h1><p class="welcome-lead">Find, compare, and choose the right skill for your next task. Open your private catalog for exact paths and full evidence, or browse the included skill library.</p>
-<div class="welcome-actions"><button id="importOpen" class="primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Open my catalog</button><button id="demoOpen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg>Browse included skills</button></div>
-<label class="visually-hidden" for="catalogFile">Choose your catalog JSON</label><input id="catalogFile" class="visually-hidden" tabindex="-1" type="file" accept=".json,application/json" aria-describedby="importHelp importError">
-<p id="importHelp" class="file-note">JSON file · Up to 8 MB · Never uploaded</p><p id="importStatus" class="import-status" role="status" aria-live="polite"></p><p id="importError" class="import-error" role="alert" hidden></p>
-<details class="export-help"><summary>Where do I get my catalog?</summary><p>On your laptop, start the local Skill Atlas, then export your catalog in PowerShell:</p><pre>Invoke-WebRequest -Uri 'http://127.0.0.1:8765/api/catalog' -OutFile "$env:USERPROFILE\Downloads\skill-atlas-catalog.json"</pre><p>Open that file here. To use your phone, transfer it privately first.</p><p>Your catalog stays in this tab and clears when you reload. Only your theme and shortlist IDs are saved. This site cannot check your laptop folders.</p></details>
-</div><div class="library-preview" aria-hidden="true"><div class="preview-tab"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>Included library</div><div class="preview-content"><h2>A clearer view of your skills</h2><div class="preview-search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Search your library</div><div class="preview-row"><span class="preview-file"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg></span><div><strong>Interface review</strong><p>Check clarity, usability, and consistency.</p></div><span class="preview-domain">Design</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></div><div class="preview-row"><span class="preview-file"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg></span><div><strong>API design</strong><p>Plan clear, consistent interfaces.</p></div><span class="preview-domain">Engineering</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></div><div class="preview-row"><span class="preview-file"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg></span><div><strong>Test planning</strong><p>Focus on the scenarios that matter.</p></div><span class="preview-domain">Quality</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></div></div></div></div>
-<div class="agents-strip"><p>Built for the agents you already use</p><div><span>Codex</span><span>Claude Code</span><span>Antigravity</span><span>Gemini CLI</span><span>Cursor</span><span>Copilot</span><span>OpenCode</span></div></div><p class="welcome-foot"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg>Your catalog stays in this tab. Nothing is installed.</p></section><div id="webWorkspace" class="workspace" hidden><aside class="sidebar" aria-label="Library navigation and filters"><div class="side-title">Workspace</div><nav aria-label="Catalog views"><button id="browse" class="nav active"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>All skills</span><span id="total" class="nav-count">0</span></button><button id="saved" class="nav"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg><span>Shortlist</span><span id="savedCount" class="nav-count">0</span></button></nav><button id="filterToggle" aria-expanded="false" aria-controls="filterFields"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h7m4 0h5M4 17h2m4 0h10"/><circle cx="13" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Show filters</button><div id="filterFields"><hr><label for="agent">Agent compatibility</label><select id="agent"><option value="all">All agents</option></select><small class="hint">Documented labels, not proof of activation.</small><label for="domain">Domain</label><select id="domain"><option value="">All domains</option></select><label for="risk">Risk ceiling</label><select id="risk"><option value="ALL">Any / unknown</option><option value="LOW">Low</option><option value="MODERATE">Moderate</option><option value="ELEVATED">Elevated</option></select><label for="status">Copies & variants</label><select id="status"><option value="">All packages</option><option>Single</option><option>Duplicate</option><option>Variant</option><option>Unverified copies</option></select><label for="verification">Evidence</label><select id="verification"><option value="">All verification levels</option><option value="audited">Recorded audit available</option><option value="new">Live discovery only</option><option value="missing">Contains unavailable path</option></select><button id="reset" class="subtle">Reset filters</button></div><div class="side-foot"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><p>Read. Review. Choose.<br>Original packages stay in place.</p></div></aside><section class="library-main" aria-label="Skill library"><section class="intro"><div><h1 id="workspaceTitle" tabindex="-1">Your skill library</h1><p>Find a skill. Check the details. Put it to work.</p></div><span id="summary" class="summary">Reading local library…</span></section>
-<details class="snapshot-details"><summary><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span id="snapshotLabel">About this catalog</span></summary><p id="snapshotNotice" class="snapshot-notice" hidden></p></details><section class="search-panel" aria-label="Search and recommendation"><div class="mode" role="group" aria-label="Search mode"><button id="searchMode" class="selected" aria-pressed="true">Search library</button><button id="routeMode" aria-pressed="false">Find for a task</button></div><form id="searchForm"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 6 6"></path></svg></span><input id="query" aria-label="Search skills or describe your task" placeholder="Search skills, topics, or tools…" maxlength="500" autocomplete="off" enterkeyhint="search"><kbd>/</kbd><button id="searchSubmit" class="primary">Search</button></form><p id="searchHelp">Search across names, descriptions, metadata, and original paths.</p></section>
-<div id="notice" class="notice" hidden></div><div class="results-bar"><div><strong id="count" aria-live="polite">Loading…</strong><span id="resultMeta"></span></div><label class="sort-label">Sort <select id="sort"><option value="name">Name A–Z</option><option value="risk">Risk, lowest first</option><option value="copies">Most copies</option></select></label></div>
-<div class="catalog-layout"><section id="results" aria-label="Skills" aria-live="polite"></section><aside id="inspector" class="inspector" aria-label="Skill details"><div class="inspector-empty"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg><h2>The details matter.</h2><p>Choose a skill to see where it came from, what it needs, and how to use it.</p><span>Sources, compatibility &amp; evidence</span></div></aside></div>
-<button id="more" class="more" hidden>Show more skills</button>
-</section></div></main><div id="compareBar" class="compare-bar" hidden><span id="compareLabel"></span><button id="compareOpen" class="primary">Compare selected</button><button id="compareClear">Clear</button></div>
-<dialog id="modal" aria-labelledby="modalTitle"><div class="modal-top"><h2 id="modalTitle"></h2><button id="closeModal" class="icon-button" aria-label="Close dialog"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div><div id="modalContent"></div></dialog><div id="toast" role="status" hidden></div>
-</body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F4F6F9" id="themeColorMeta">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Skill Atlas — Private AI skill library</title>
+<link rel="stylesheet" href="./style.css?v=20261219-v2">
+<script src="./browser-data.js?v=20261219-v2" defer></script>
+<script src="./bundled-catalog.js?v=20261219-v2" defer></script>
+<script src="./video-directory.js?v=20261219-v2" defer></script>
+<script src="./web-mode.js?v=20261219-v2" defer></script>
+<script src="./app.js?v=20261219-v2" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Skill Atlas home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="4" width="12" height="14" rx="2.5"/>
+        <path d="M9 8h4M9 12h3"/>
+        <path d="M16 8h2.5A1.5 1.5 0 0 1 20 9.5v9A1.5 1.5 0 0 1 18.5 20h-9A1.5 1.5 0 0 1 8 18.5V18"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <strong>Skill Atlas</strong>
+      <small>Private skill library</small>
+    </span>
+  </a>
+
+  <button id="cmdkOpen" class="cmdk-trigger" type="button" aria-label="Open command palette (Ctrl+K or Cmd+K)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <span class="cmdk-placeholder">Search skills, run an action, or jump to…</span>
+    <kbd id="cmdkHint">Ctrl K</kbd>
+  </button>
+
+  <div class="top-actions">
+    <span class="status-pill" id="privacyPill">
+      <span class="dot dot-low" aria-hidden="true"></span>
+      <span id="privacyLabel">On-device · Never uploaded</span>
+    </span>
+    <button id="toolsQuick" class="top-btn quiet" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.7 3.7Z"/></svg>
+      <span>Tools</span>
+    </button>
+    <button id="evidenceBtn" class="top-btn quiet" type="button" hidden disabled>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+      <span>Health</span>
+    </button>
+    <button id="startOver" class="top-btn" type="button" hidden>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>
+      <span>Open private catalog</span>
+    </button>
+    <button id="theme" class="icon-btn" type="button" aria-label="Switch color theme" title="Switch color theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- Private import gate (hidden by default so included catalog renders without flash) -->
+  <section id="importGate" class="welcome" aria-labelledby="importTitle" hidden>
+    <div class="welcome-grid">
+      <div class="welcome-copy">
+        <span class="welcome-label">Private local catalog import</span>
+        <h1 id="importTitle">Private by default.<br>Verified in your tab.</h1>
+        <p class="welcome-lead">Import your local Skill Atlas JSON export for exact paths, full audit findings, and package hashes. Nothing is uploaded — data stays in memory and clears on reload.</p>
+        <div class="welcome-actions">
+          <button id="importOpen" class="primary" type="button">Open my catalog</button>
+          <button id="demoOpen" type="button">Browse included catalog</button>
+        </div>
+        <label class="visually-hidden" for="catalogFile">Choose your catalog JSON</label>
+        <input id="catalogFile" class="visually-hidden" tabindex="-1" type="file" accept=".json,application/json" aria-describedby="importHelp importError">
+        <p id="importHelp" class="muted-sm">JSON file · Up to 8 MB · Never uploaded</p>
+        <p id="importStatus" class="import-status" role="status" aria-live="polite"></p>
+        <p id="importError" class="import-error" role="alert" hidden></p>
+        <details class="export-help">
+          <summary>How do I export my private catalog?</summary>
+          <p>Run the local Python exporter in <code>ai-skills-library</code> or export from a local server as JSON, then open that file here. Never commit private exports containing Windows paths or hashes to a public repo.</p>
+        </details>
+      </div>
+      <div class="welcome-card" aria-hidden="true">
+        <div class="wc-head">Decision layer safeguards</div>
+        <ul class="wc-list">
+          <li><strong>Zero network calls</strong> — CSP sets <code>connect-src 'none'</code></li>
+          <li><strong>Memory only</strong> — private JSON clears on page reload</li>
+          <li><strong>Plain-text preview</strong> — SKILL.md renders inert, never executed</li>
+          <li><strong>Honest labels</strong> — risk chips show evidence, never "Safe"</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Design C Workspace -->
+  <div id="webWorkspace" class="app-shell">
+    <!-- Narrow left icon rail -->
+    <nav class="icon-rail" aria-label="Workspace views">
+      <button class="rail-btn active" data-tab="library" type="button" title="Library" aria-label="Library" aria-pressed="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>
+        <span>Library</span>
+      </button>
+      <button class="rail-btn" data-tab="duplicates" type="button" title="Duplicates & conflicts" aria-label="Duplicates and conflicts" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span>Dupes</span>
+        <em class="rail-badge" id="conflictBadge" hidden>0</em>
+      </button>
+      <button class="rail-btn" data-tab="compat" type="button" title="Agent compatibility matrix" aria-label="Compatibility matrix" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
+        <span>Matrix</span>
+      </button>
+      <button class="rail-btn" data-tab="tools" type="button" title="AI tools catalog & brief builder" aria-label="Tools and briefs" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.7 3.7Z"/></svg>
+        <span>Tools</span>
+      </button>
+      <button class="rail-btn" data-tab="directory" type="button" title="Opt-in public video directory" aria-label="External video directory" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+        <span>Public</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="railHealth" type="button" title="Library health & export" aria-label="Library health">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <span>Health</span>
+      </button>
+    </nav>
+
+    <!-- Faceted Filter Rail with live counts (Design C) -->
+    <aside class="filter-rail" id="filterRail" aria-label="Filters with counts">
+      <div class="filter-head">
+        <h2>Filters</h2>
+        <button id="resetFilters" class="link-btn" type="button">Reset</button>
+      </div>
+      <button id="mobileFilterToggle" class="mobile-filter-btn" type="button" aria-expanded="false" aria-controls="filterGroups">
+        Show filters
+      </button>
+      <div id="filterGroups" class="filter-groups">
+        <div class="facet" id="facetAgent"></div>
+        <div class="facet" id="facetSource"></div>
+        <div class="facet" id="facetDomain"></div>
+        <div class="facet" id="facetRisk"></div>
+        <div class="facet" id="facetStatus"></div>
+
+        <div class="health-widget" id="healthWidget">
+          <div class="hw-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/></svg>
+            <span>Library health</span>
+          </div>
+          <p id="hwSummary">Loading inventory…</p>
+          <div class="hw-bar"><i id="hwFill"></i></div>
+          <div class="hw-foot">
+            <span id="hwPct">—</span>
+            <button id="hwOpen" class="link-btn" type="button">View report →</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <section class="content-col">
+      <!-- Single clean summary strip (Design C) -->
+      <div class="summary-strip" role="region" aria-label="Library overview">
+        <div class="sum-item">
+          <span class="sum-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+          <div><strong id="sumSkills">—</strong><span id="sumSkillsSub">skills indexed</span></div>
+        </div>
+        <div class="sum-item">
+          <span class="sum-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
+          <div><strong id="sumSources">—</strong><span id="sumSourcesSub">sources &amp; copies</span></div>
+        </div>
+        <div class="sum-item">
+          <span class="sum-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 9 16H3Z"/><path d="M12 9v4m0 4h.01"/></svg></span>
+          <div><strong id="sumConflicts">—</strong><span id="sumConflictsSub">active conflicts</span></div>
+        </div>
+        <div class="sum-item sum-privacy">
+          <span class="sum-icon sum-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+          <div><strong id="summaryPrivacy">On-device metadata</strong><span id="summaryPrivacySub">No paths, hashes, or code</span></div>
+        </div>
+      </div>
+
+      <!-- TAB 1: List-first Library + Always-populated Inspector -->
+      <div id="tabLibrary" class="tab-panel">
+        <div class="toolbar">
+          <div class="view-pills" role="group" aria-label="Quick views">
+            <button class="pill active" data-quick="all" type="button">All skills <span id="qAll">0</span></button>
+            <button class="pill" data-quick="shortlist" type="button">Shortlist <span id="qShort">0</span></button>
+            <button class="pill" data-quick="active" type="button">Active local <span id="qActive">0</span></button>
+            <button class="pill" data-quick="conflicts" type="button">Conflicts <span id="qConf">0</span></button>
+            <button class="pill" data-quick="personal" type="button">Personal <span id="qPers">0</span></button>
+            <button class="pill" data-quick="research" type="button">Research (SKL) <span id="qRes">0</span></button>
+          </div>
+        </div>
+
+        <div class="search-row">
+          <div class="mode-seg" role="group" aria-label="Search mode">
+            <button id="searchMode" class="seg active" type="button" aria-pressed="true">Search</button>
+            <button id="routeMode" class="seg" type="button" aria-pressed="false">Find for a task</button>
+          </div>
+          <form id="searchForm" class="inline-search" role="search">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="query" type="search" aria-label="Search skills or describe a task" placeholder="Search names, aliases, tools, domains, SKL IDs…" maxlength="500" autocomplete="off" enterkeyhint="search">
+            <button id="clearQuery" class="clear-x" type="button" aria-label="Clear search" hidden>×</button>
+            <button id="searchSubmit" class="search-go" type="submit" hidden>Match</button>
+          </form>
+          <label class="toggle-unverif" id="unverifWrap" title="Include newly discovered, ZIP, personal, research, or unknown-risk skills in task recommendations">
+            <input id="includeUnverif" type="checkbox" checked>
+            <span>Include unverified</span>
+          </label>
+          <label class="sort-wrap">
+            <span>Sort</span>
+            <select id="sort">
+              <option value="relevance">Relevance</option>
+              <option value="name">Name A–Z</option>
+              <option value="risk">Risk: lowest</option>
+              <option value="copies">Most copies</option>
+              <option value="recent">Recently checked</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="activeChips" class="active-chips" hidden></div>
+        <div id="notice" class="notice-bar" role="status" hidden></div>
+
+        <div class="list-inspector-grid">
+          <div class="list-col">
+            <div class="list-meta-bar">
+              <strong id="count" aria-live="polite">Loading…</strong>
+              <span id="resultMeta" class="muted-sm"></span>
+            </div>
+            <div id="results" class="skill-list" aria-label="Skills" aria-live="polite"></div>
+            <div class="list-footer">
+              <button id="more" class="more-btn" type="button" hidden>Show more skills</button>
+            </div>
+          </div>
+
+          <aside id="inspector" class="inspector" aria-label="Skill inspector">
+            <div class="inspector-empty">
+              <h2>Select a skill</h2>
+              <p>Inspect compatibility, copy diffs, risk evidence, and ready-to-copy agent prompts.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- TAB 2: Duplicate & Conflict Groups -->
+      <div id="tabDuplicates" class="tab-panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h1>Duplicate &amp; conflict groups</h1>
+            <p class="muted-sm">Every skill name present in more than one folder, archive, ZIP, or snapshot — with safe redacted copy-to-copy diff signals.</p>
+          </div>
+          <div class="mode-seg" role="group" aria-label="Duplicate filter">
+            <button id="dupOnlyActive" class="seg active" type="button">Active conflicts</button>
+            <button id="dupAllGroups" class="seg" type="button">All multi-copy</button>
+          </div>
+        </div>
+        <div id="dupContainer" class="dup-list"></div>
+      </div>
+
+      <!-- TAB 3: 4-Status Agent Compatibility Matrix -->
+      <div id="tabCompat" class="tab-panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h1>Agent compatibility matrix</h1>
+            <p class="muted-sm">Four honest states instead of blanket “supported”: Verified, Documented, Adaptable, Incompatible — plus Unknown when unchecked.</p>
+          </div>
+          <input id="compatSearch" class="panel-search" type="search" placeholder="Filter matrix by skill or domain…">
+        </div>
+        <div class="gov-cards" id="govCards"></div>
+        <div class="table-wrap" id="compatTableWrap"></div>
+      </div>
+
+      <!-- TAB 4: AI Tools Catalog & Brief Builder (Report pp. 27–29) -->
+      <div id="tabTools" class="tab-panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h1>Tools catalog &amp; brief builder</h1>
+            <p class="muted-sm">Pick the primary tool for the task — not by habit, by strength, surface, and access risk. Generate a ready brief before prompting.</p>
+          </div>
+        </div>
+        <div class="tools-grid" id="toolsGrid"></div>
+        <section class="brief-builder" aria-labelledby="briefTitle">
+          <div class="brief-head">
+            <h2 id="briefTitle">Ready brief template</h2>
+            <select id="briefTool" aria-label="Select target AI tool"></select>
+          </div>
+          <div class="brief-form">
+            <label>Task / goal<textarea id="bTask" rows="2" placeholder="What outcome do you want?"></textarea></label>
+            <label>Expected output format<input id="bOutput" type="text" placeholder="e.g. concise report, tested PR, interactive prototype, slides"></label>
+            <label>Avoid / constraints<input id="bAvoid" type="text" placeholder="e.g. do not edit existing files, no third-party deps"></label>
+            <label>Workflow steps (if fixed)<textarea id="bSteps" rows="2" placeholder="1. Inspect → 2. Plan → 3. Build → 4. Verify"></textarea></label>
+            <label>Verification gate<input id="bVerify" type="text" placeholder="e.g. unit tests, screenshot check, source URLs opened"></label>
+          </div>
+          <div class="brief-out-wrap">
+            <pre id="briefOut" class="mono-box"></pre>
+            <button id="copyBrief" class="primary" type="button">Copy brief</button>
+          </div>
+        </section>
+        <section class="recipes-section" aria-labelledby="recipesTitle">
+          <h2 id="recipesTitle">Default workflow plans (task → tool → verification)</h2>
+          <div id="workflowPlans" class="table-wrap"></div>
+        </section>
+      </div>
+
+      <!-- TAB 5: Opt-in Public Video Directory (isolated from private counts) -->
+      <div id="tabDirectory" class="tab-panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h1>Public video skills directory <span class="tag-pill">Opt-in external</span></h1>
+            <p class="muted-sm">710 public repositories from <code>awesome-claude-video-skills</code> (metadata snapshot Dec 2026). Kept isolated from your private library counts and risk baseline.</p>
+          </div>
+          <div class="dir-controls">
+            <input id="dirQuery" class="panel-search" type="search" placeholder="Search video repos…">
+            <select id="dirKind" aria-label="Filter by video skill kind"><option value="">All kinds</option></select>
+            <select id="dirSort" aria-label="Sort video repos">
+              <option value="stars">Most stars</option>
+              <option value="name">Repo A–Z</option>
+            </select>
+          </div>
+        </div>
+        <div id="dirCount" class="muted-sm" style="margin-bottom:10px"></div>
+        <div id="dirList" class="dir-grid"></div>
+        <div class="list-footer"><button id="dirMore" class="more-btn" type="button" hidden>Show more</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Floating Compare Bar -->
+<div id="compareBar" class="compare-bar" hidden>
+  <span id="compareLabel">0 selected</span>
+  <button id="compareOpen" class="primary" type="button">Compare</button>
+  <button id="compareClear" type="button">Clear</button>
+</div>
+
+<!-- Cmd+K Command Palette -->
+<dialog id="cmdkModal" class="cmdk-dialog" aria-label="Command palette">
+  <div class="cmdk-input-row">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="cmdkInput" type="search" placeholder="Search skills, jump to a view, or run an action…" autocomplete="off">
+    <kbd>ESC</kbd>
+  </div>
+  <div id="cmdkResults" class="cmdk-results" role="listbox"></div>
+  <div class="cmdk-foot">
+    <span><kbd>↑↓</kbd> Navigate</span>
+    <span><kbd>↵</kbd> Select</span>
+    <span><kbd>ESC</kbd> Close</span>
+    <span class="cmdk-right" id="cmdkMeta">Private · Local index</span>
+  </div>
+</dialog>
+
+<!-- Shared Detail / Compare / Health / Preview Dialog -->
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="modal-top">
+    <h2 id="modalTitle"></h2>
+    <button id="closeModal" class="icon-btn" type="button" aria-label="Close dialog">×</button>
+  </div>
+  <div id="modalContent"></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

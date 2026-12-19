@@ -1,59 +1,57 @@
-# Skill Atlas — browser edition
+# Skill Atlas — Private AI skill library
 
-A skill browser with an included metadata catalog: **498 skill names across 567 catalogued copies**, from the reconciled inventory and known skill roots refreshed on 18 November 2026.
+A local-first, list-first AI skill decision layer built with pure HTML, CSS, and JavaScript (no build step, no CDN, no analytics, no backend).
 
-The app uses HTML, CSS and JavaScript with no build step, CDN, analytics, runtime packages or backend. The included catalog contains names, descriptions, aliases, domain/software/dependency labels, agent labels, copy/variant status, generic collection provenance and dated risk/validation states. It contains no personal Windows paths, raw audit files, package hashes, SKILL.md contents or executable skill scripts. Original skill packages stay in their existing folders.
+## Current snapshot (19 December 2026)
 
-Search and matching run on your device. Private imports and manually selected SKILL.md text stay in memory in the current tab and are not uploaded. Theme and shortlist IDs are saved in browser storage. IDs from another catalog are retained when shortlisting included skills. Reloading clears a private import; the default page opens the included catalog again.
+- **662 distinct skills / 701 catalogued copies** across:
+  - Live local skill roots & plugins (`active_local`, `shared_agents`, `builtin`, `plugin`, `archived`)
+  - Read-only `Downloads` skill ZIP archives (`downloads_zip` — inspected in memory, not installed)
+  - Preserved **2026-11-18 live website snapshot** history (`snapshot_history` — 54 historical skills kept with `available: false`)
+  - 10 personal Workspace skills (`personal_workspace`)
+  - 40 Library v2.0 research reference skills `SKL-001`–`SKL-040` (`research_reference`, including `SKL-040` deprecated tombstone → `rnett-gradle-mcp`)
+- **Opt-in external directory:** `video-directory.js` holds 710 public video repositories (`awesome-claude-video-skills`) on the isolated **Public** tab — never mixed into private library counts.
 
-## Use it
+## Privacy & security model
 
-Open the site to browse all included skill records immediately. Search, filter, shortlist, compare, inspect sources and copy a skill discovery request. This does not install or activate a skill.
+- **Zero JS network calls:** Strict CSP sets `connect-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. `vercel.json` adds HTTP `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Permissions-Policy`.
+- **Public bundle scrubbed:** Automated `verify_public_bundle.py` gate verifies zero Windows paths, zero usernames, zero emails, zero API key patterns, zero raw SHA-256 digests, and zero `SKILL.md` contents in `bundled-catalog.js` and `video-directory.js`.
+- **Browser-only state:** Private JSON catalog imports (`?catalog=private`) and manual `SKILL.md` previews stay in tab memory and clear on reload. Only theme, shortlist IDs, and local decision notes are stored in `localStorage` (exportable as JSON/Markdown from **Health**).
+- **Honest risk evidence:** Static pattern checks never label a skill "Safe"; they report *"No flags"* alongside the 5-item evidence checklist (source/version, script counts, network flags, permission/exec flags, last reviewed date).
 
-Choose **Open private catalog** for exact local paths and full evidence. The private import page also has **Browse included skills** to return to the shared metadata catalog.
+## What's included (Design C · Phase 0–1)
 
-1. Start the original local Skill Atlas on the laptop that contains your skills.
-2. Export its catalog to a local file using PowerShell:
+- **List-first workspace + always-populated inspector** (light & dark mode)
+- **Live faceted filter rail with counts** (Agent compatibility, Source, Domain, Risk level, Copy status) + Library health widget
+- **`Ctrl+K` / `⌘K` command palette** for BM25 skill jump, tab switching, and quick actions
+- **Browser BM25 + synonym task matcher** (`Find for a task`) with `C++`/`C#`-safe tokenizer, light stemming, and **Include unverified** toggle
+- **Duplicate & conflict groups** view with safe redacted copy-to-copy diff signals
+- **4-status agent compatibility matrix** (`Verified`, `Documented`, `Adaptable`, `Blocked/Incompatible`, `Unknown`) across 7 agents
+- **Tools catalog & brief builder** (Gemini Workspace, Claude, Codex, Google AI Studio, Antigravity, Manus) + default workflow plans
+- **Local decision history** (verdict + notes) & shortlist comparison (up to 3 skills)
+- **URL-synced state** for shareable deep links
+
+## Hosting & deployment
+
+- **Vercel:** `https://skill-atlas-puce.vercel.app` (uses `vercel.json` for HTTP security & cache headers)
+- **GitHub Pages:** `https://dhruvrai-learner.github.io/Skill-Atlas/` (uses `.nojekyll` and meta CSP fallback)
+- Add `?catalog=private` to open the private local JSON import screen directly.
+
+Note: Hosting providers' standard static-delivery logging applies to initial asset loads; the app itself performs zero telemetry or outbound JavaScript requests.
+
+## Refreshing the catalog
+
+Run the read-only pipeline from the companion `ai-skills-library` repo:
 
 ```powershell
-Invoke-WebRequest -Uri 'http://127.0.0.1:8765/api/catalog' -OutFile "$env:USERPROFILE\Downloads\skill-atlas-catalog.json"
+python C:\Users\dhruv\ai-skills-library\tooling\export_public_catalog.py
+python C:\Users\dhruv\ai-skills-library\tooling\verify_public_bundle.py
 ```
 
-3. On the deployed site, choose **Open private catalog**, then **Open my catalog** and select that JSON file. The browser reads it locally; the app does not upload it.
-
-On another device, transfer the catalog file privately and import it there. A catalog can contain local paths and audit details, so do not commit the export to this repository or share it publicly.
-
-## Capabilities and limits
-
-- Search, filters, shortlist, comparison, metadata and copyable reading instructions use the imported records.
-- Task suggestions use explicitly labeled browser lexical matching. This static edition does not run the original Python BM25 router.
-- Availability, risk, validation and compatibility labels describe the dated catalog snapshot, not live verification or proof of safety. New discoveries can have unknown risk or compatibility. The included snapshot does not expose local paths.
-- Reading a SKILL.md requires an explicit local file selection. The selected file is displayed as inert text and is not verified against the imported Windows path. No skill code is executed.
-- The page's Content Security Policy disables JavaScript network connections. Initial static assets are served by GitHub Pages; GitHub's normal hosting privacy practices still apply.
-
-## GitHub Pages setup
-
-In the repository's **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then **Save**. The files in this repository are already the deployable site; no custom workflow is needed.
-
-The `.nojekyll` file disables Jekyll processing. Relative asset URLs support project sites such as `/Skill-Atlas/`.
-
-## Public bundle
-
-Only `index.html`, `style.css`, `app.js`, `browser-data.js`, `web-mode.js`, `bundled-catalog.js`, this README, `.gitignore` and `.nojekyll` are published. The original Python app, local audit evidence, screenshots, private catalog exports, tests and skill packages are excluded.
-
 ## Preview locally
-
-Serve this folder with Python, then open `http://127.0.0.1:8877`:
 
 ```powershell
 python -m http.server 8877 --bind 127.0.0.1
 ```
 
-No install or build step is needed. This preview is separate from the laptop edition and its Python router.
-
-
-## Deployment address
-
-The GitHub Pages deployment target is https://dhruvrai-learner.github.io/Skill-Atlas/. The default page opens the included catalog. Add `?catalog=private` to open the private import screen directly.
-
-The inventory covers the reconciled manifest plus known per-user skill roots. Arbitrary project folders and versioned plugin caches are outside this scanner's scope. Compatibility labels remain distinct from successful activation.
+Open `http://127.0.0.1:8877`.
