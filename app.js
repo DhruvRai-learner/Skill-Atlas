@@ -178,6 +178,83 @@ const WORKFLOW_PLANS = [
   ['Slides / first draft delegation', '1. Goal + format → Manus  2. Fact & structure tightening → Claude', 'Verify numbers & citations']
 ];
 
+// Scenario A–F Must-Chain Presets (Report p. 37)
+const SCENARIO_PRESETS = [
+  {
+    id: 'A',
+    title: 'Interactive Portfolio Website',
+    agents: 'Codex · Antigravity · Claude Code · Cursor',
+    toolId: 'codex',
+    skills: ['frontend-design', 'vercel-web-design-guidelines', 'playwright-cli-skills', 'a11y-debugging'],
+    steps: [
+      'Plan: Define typography, layout tokens, and AGENTS.md guardrails.',
+      'Execute: Implement responsive UI components cleanly without bloat.',
+      'Verify: Audit keyboard/focus states, contrast, and browser renders.'
+    ]
+  },
+  {
+    id: 'B',
+    title: 'Android App (Kotlin & Jetpack Compose)',
+    agents: 'Antigravity · Claude Code · Codex · Gemini CLI',
+    toolId: 'antigravity',
+    skills: ['official-android-skills', 'android-cli', 'compose-preview', 'rnett-gradle-mcp'],
+    steps: [
+      'Plan: Ground architecture in modern Kotlin Coroutines & Compose.',
+      'Execute: Build screens and run Compose previews via android CLI.',
+      'Verify: Validate Gradle build and test UI on emulator/test device.'
+    ]
+  },
+  {
+    id: 'C',
+    title: 'Academic Knowledge Base (Obsidian)',
+    agents: 'Claude Code · Antigravity · Codex · Gemini CLI',
+    toolId: 'claude',
+    skills: ['obsidian-core', 'kepano-obsidian-skills', 'obsidian-markdown', 'gate-stuck-point-coach'],
+    steps: [
+      'Plan: Confirm clean vault backup/snapshot before batch edits.',
+      'Execute: Structure atomic notes, links, bases, and Canvas maps.',
+      'Verify: Audit broken wikilinks and revisit stuck-point revision notes.'
+    ]
+  },
+  {
+    id: 'D',
+    title: 'Educational Engineering Shorts (YouTube)',
+    agents: 'Claude Code · Antigravity · Codex · Cursor',
+    toolId: 'claude',
+    skills: ['remotion-official-skills', 'plan-reel-edits', 'kajisho5-ffmpeg-skill', 'kirbah-mcp-youtube'],
+    publicKind: 'shorts',
+    steps: [
+      'Plan: Script strong hook and visual beat breakdown for 60s format.',
+      'Execute: Assemble animations (Remotion/FFmpeg) and sound cues.',
+      'Verify: Check pacing, captions legibility, audio loudness, and export.'
+    ]
+  },
+  {
+    id: 'E',
+    title: 'Embedded Electronics Project (ESP32)',
+    agents: 'Claude Code · Codex · Antigravity · Gemini CLI',
+    toolId: 'codex',
+    skills: ['ezrover-esp32-skill', 'yunxiao11xie-esp32-dev-skill', 'wokwi-embedded-skills', 'jl-codes-platformio-mcp'],
+    steps: [
+      'Plan: Extract datasheet limits and run boot-strap pin audit first.',
+      'Execute: Implement clean BSP → HAL → App firmware and simulate in Wokwi.',
+      'Verify: Gate hardware flashing behind explicit manual approval.'
+    ]
+  },
+  {
+    id: 'F',
+    title: 'React Performance Debugging',
+    agents: 'Claude Code · Antigravity · Codex · Cursor',
+    toolId: 'antigravity',
+    skills: ['debug-optimize-lcp', 'google-chrome-devtools-mcp', 'vercel-react-best-practices', 'danielsogl-lighthouse-mcp'],
+    steps: [
+      'Plan: Capture baseline LCP, Core Web Vitals, and unused JS report.',
+      'Execute: Trace bottlenecks in DevTools and apply targeted React fixes.',
+      'Verify: Compare before/after Lighthouse and trace metrics.'
+    ]
+  }
+];
+
 const GOV_RULES = [
   ['OpenAI Codex', 'Reads .agents/skills + ~/.agents/skills. AGENTS.md caps at 32 KiB. Network off by default in workspace-write sandbox.'],
   ['Google Antigravity', 'Reads <ws>/.agents/skills + ~/.gemini/config/skills + plugins. Exposes skills as /slash commands; subagents default to sandbox.'],
@@ -211,6 +288,18 @@ let compare = new Set();
 let saved = new Set();
 let savedElsewhere = new Set();
 let decisions = Object.create(null);
+let tiers = Object.create(null);       // id -> 'active' | 'dormant' | 'archived'
+let diffChecked = new Set();           // reviewed update_diff items
+let usageOptIn = false;                // default OFF per roadmap privacy rule
+let usageLog = Object.create(null);    // id -> ISO date string
+let skillGaps = [];                    // recent NO_MATCH queries (only when usageOptIn === true)
+let graphMode = 'relations';
+let density = 'comfort';               // 'comfort' | 'compact'
+let gKeyPending = false;
+let gKeyTimer = null;
+const STORAGE_SCHEMA_V = '2';
+try { localStorage.setItem('atlas-schema-v', STORAGE_SCHEMA_V); } catch {}
+try { if (localStorage.getItem('atlas-density') === 'compact') density = 'compact'; } catch {}
 
 // Load persisted prefs safely
 try {
@@ -230,6 +319,30 @@ try {
       }
     }
   }
+} catch {}
+
+try {
+  const t = JSON.parse(localStorage.getItem('atlas-tiers') || '{}');
+  if (t && typeof t === 'object' && !Array.isArray(t)) {
+    for (const [k, v] of Object.entries(t)) {
+      if (/^[a-zA-Z0-9_-]{1,128}$/.test(k) && ['active', 'dormant', 'archived'].includes(v)) tiers[k] = v;
+    }
+  }
+} catch {}
+try {
+  const dc = JSON.parse(localStorage.getItem('atlas-diff-checked') || '[]');
+  if (Array.isArray(dc)) diffChecked = new Set(dc.filter(x => typeof x === 'string').slice(0, 500));
+} catch {}
+try { usageOptIn = localStorage.getItem('atlas-usage-optin') === '1'; } catch {}
+try {
+  const ul = JSON.parse(localStorage.getItem('atlas-usage') || '{}');
+  if (ul && typeof ul === 'object' && !Array.isArray(ul)) {
+    for (const [k, v] of Object.entries(ul)) if (/^[a-zA-Z0-9_-]{1,128}$/.test(k) && typeof v === 'string') usageLog[k] = v.slice(0, 20);
+  }
+} catch {}
+try {
+  const sg = JSON.parse(localStorage.getItem('atlas-gaps') || '[]');
+  if (Array.isArray(sg)) skillGaps = sg.filter(x => typeof x === 'string').slice(0, 30);
 } catch {}
 
 // Platform shortcut hint
@@ -287,6 +400,56 @@ function persistDecisions() {
   try { localStorage.setItem('atlas-decisions', JSON.stringify(decisions)); }
   catch { toast('Storage unavailable; decisions last for this tab.'); }
 }
+function persistTiers() {
+  try { localStorage.setItem('atlas-tiers', JSON.stringify(tiers)); } catch {}
+}
+function persistDiffChecked() {
+  try { localStorage.setItem('atlas-diff-checked', JSON.stringify([...diffChecked].slice(0, 500))); } catch {}
+}
+function persistUsage() {
+  try {
+    localStorage.setItem('atlas-usage-optin', usageOptIn ? '1' : '0');
+    localStorage.setItem('atlas-usage', JSON.stringify(usageLog));
+    localStorage.setItem('atlas-gaps', JSON.stringify(skillGaps.slice(0, 30)));
+  } catch {}
+}
+function defaultTierFor(s) {
+  if (s.source_tiers.includes('active_local') || s.source_tiers.includes('shared_agents') || s.source_tiers.includes('builtin')) return 'active';
+  if (s.source_tiers.includes('archived') || s.source_tiers.includes('snapshot_history')) return 'archived';
+  return 'dormant';
+}
+function getTier(s) { return tiers[s.id] || defaultTierFor(s); }
+function estTokens(s) { return Math.ceil((s.name.length + (s.diagnostics?.desc_len || s.description.length) + 12) / 4); }
+function logUsage(skillId) {
+  if (!usageOptIn) return;
+  usageLog[skillId] = new Date().toISOString().slice(0, 10);
+  persistUsage();
+}
+function logGap(query) {
+  if (!usageOptIn) return;
+  const clean = String(query || '').trim().slice(0, 120);
+  if (!clean) return;
+  skillGaps = [clean, ...skillGaps.filter(g => g.toLowerCase() !== clean.toLowerCase())].slice(0, 30);
+  persistUsage();
+}
+function renderTokenStrip() {
+  const activeLocalSum = data.skills.reduce((n, s) => n + estTokens(s), 0);
+  let alwaysOn = 0;
+  let alwaysOnCount = 0;
+  let dormantCount = 0;
+  for (const s of data.skills) {
+    const t = getTier(s);
+    if (t === 'active') { alwaysOn += estTokens(s); alwaysOnCount++; }
+    else if (t === 'dormant') dormantCount++;
+  }
+  const savedTok = Math.max(0, activeLocalSum - alwaysOn);
+  const pct = activeLocalSum ? Math.round((alwaysOn / activeLocalSum) * 100) : 0;
+  const savedPct = activeLocalSum ? Math.round((savedTok / activeLocalSum) * 100) : 0;
+  $('tokActive').textContent = `Est. ${alwaysOn.toLocaleString()} tokens`;
+  $('tokSub').textContent = `${alwaysOnCount} always-on · ${dormantCount} dormant searchable (vs ${activeLocalSum.toLocaleString()} all-loaded, ~chars/4)`;
+  $('tokFill').style.width = Math.min(100, pct) + '%';
+  $('tokSave').textContent = `${savedPct}% saved`;
+}
 function openModal(title, content) {
   $('modalTitle').textContent = title;
   $('modalContent').replaceChildren(content);
@@ -313,7 +476,7 @@ async function copyText(str) {
 function readUrlState() {
   const sp = new URL(location.href || 'https://skill-atlas.invalid/').searchParams;
   const tab = sp.get('tab');
-  if (['library', 'duplicates', 'compat', 'tools', 'directory'].includes(tab)) activeTab = tab;
+  if (['library', 'duplicates', 'compat', 'graph', 'tools', 'directory'].includes(tab)) activeTab = tab;
   if (sp.get('q')) $('query').value = sp.get('q');
   if (sp.get('mode') === 'route') mode = 'route';
   for (const k of Object.keys(filters)) if (sp.get(k)) filters[k] = sp.get(k);
@@ -647,7 +810,11 @@ function renderInspector() {
   // Head
   const head = el('div', undefined, 'insp-head');
   const crumb = el('div', undefined, 'insp-crumb');
-  crumb.append(el('span', (s.domains[0] ? fmtDomain(s.domains[0]) : 'General') + ' / ' + (SOURCE_LABELS[inst.source_tier] || inst.source_tier)), riskChip(s.risk));
+  const closeMob = el('button', '×', 'insp-close-mobile');
+  closeMob.type = 'button';
+  closeMob.setAttribute('aria-label', 'Close details');
+  closeMob.addEventListener('click', closeInspectorSheet);
+  crumb.append(el('span', (s.domains[0] ? fmtDomain(s.domains[0]) : 'General') + ' / ' + (SOURCE_LABELS[inst.source_tier] || inst.source_tier)), riskChip(s.risk), closeMob);
   const trow = el('div', undefined, 'insp-title-row');
   const h2 = el('h2', s.name);
   trow.append(h2);
@@ -664,9 +831,16 @@ function renderInspector() {
 
   const ctas = el('div', undefined, 'insp-cta-row');
   const defaultAgent = filters.agent || 'openai_codex';
+  const copyBtn = btn('Copy prompt', () => {
+    logUsage(s.id);
+    copyText(buildUsagePrompt(s, inst, defaultAgent));
+    const old = copyBtn.textContent;
+    copyBtn.textContent = 'Copied ✓';
+    setTimeout(() => { copyBtn.textContent = old; }, 1200);
+  }, 'primary');
   ctas.append(
-    btn('Copy prompt', () => copyText(buildUsagePrompt(s, inst, defaultAgent)), 'primary'),
-    btn(saved.has(s.id) ? 'Saved ★' : 'Shortlist', () => {
+    copyBtn,
+    btn(saved.has(s.id) ? 'Shortlisted' : 'Shortlist', () => {
       saved.has(s.id) ? saved.delete(s.id) : saved.add(s.id);
       persistSaved();
       render();
@@ -680,6 +854,19 @@ function renderInspector() {
     })
   );
   head.append(ctas);
+
+  // Design C 2x2 Summary Grid inside Inspector
+  const sumGrid = el('div', undefined, 'insp-summary-grid');
+  const addSg = (k, v) => {
+    const c = el('div', undefined, 'insp-sum-cell');
+    c.append(el('span', k), el('strong', v));
+    sumGrid.append(c);
+  };
+  addSg('Category', s.domains[0] ? fmtDomain(s.domains[0]) : 'General');
+  addSg('Risk level', RISK_LABEL[s.risk] || s.risk);
+  addSg('Sources', `${s.instances.length} ${s.instances.length === 1 ? 'copy' : 'copies'}`);
+  addSg('Last checked', String(inst.evidence_date || 'Unchecked').slice(0, 10));
+  head.append(sumGrid);
   panel.append(head);
 
   // Compatibility 4-status matrix
@@ -791,8 +978,26 @@ function renderInspector() {
   aSel.value = defaultAgent;
   const promptPre = el('pre', buildUsagePrompt(s, inst, aSel.value), 'mono-box');
   aSel.addEventListener('change', () => { promptPre.textContent = buildUsagePrompt(s, inst, aSel.value); });
-  useSec.append(aSel, promptPre, btn('Copy activation request', () => copyText(promptPre.textContent)));
+  useSec.append(aSel, promptPre, btn('Copy activation request', () => { logUsage(s.id); copyText(promptPre.textContent); }));
   panel.append(useSec);
+
+  // Activation Tier (Always-on vs Dormant searchable)
+  const tierSec = el('section', undefined, 'insp-sec');
+  const curTier = getTier(s);
+  tierSec.append(el('h3', `Activation tier · ~${estTokens(s)} est. tokens`));
+  const tBtns = el('div', undefined, 'tier-btns');
+  for (const [val, lbl] of [['active', 'Always-on'], ['dormant', 'Dormant'], ['archived', 'Archived']]) {
+    const tb = btn(lbl, () => {
+      if (val === defaultTierFor(s)) delete tiers[s.id];
+      else tiers[s.id] = val;
+      persistTiers();
+      render();
+      toast(`${s.name} set to ${lbl} (browser preference).`);
+    }, 'tier-btn' + (curTier === val ? ' active' : ''));
+    tBtns.append(tb);
+  }
+  tierSec.append(tBtns, el('p', 'Local tier planning only — does not move or disable files on disk.', 'honest-note'));
+  panel.append(tierSec);
 
   // Local Decision History
   const decSec = el('section', undefined, 'insp-sec');
@@ -823,6 +1028,41 @@ function renderInspector() {
   dWrap.append(dSel, dNote, btn('Save note', saveDec));
   decSec.append(dWrap);
   panel.append(decSec);
+
+  // Design C: How it works (numbered 1-2-3) + privacy lock + shortcut footer
+  const howSec = el('section', undefined, 'insp-sec');
+  howSec.append(el('h3', 'How it works'));
+  const ol = el('ol', undefined, 'how-steps');
+  const howItems = [
+    ['Locate', 'Verify this skill exists in your configured agent folder before invoking.'],
+    ['Review', 'Check compatibility status, copy diffs, and static risk evidence above.'],
+    ['Use', 'Copy the prompt into your agent and record your local verdict for next time.']
+  ];
+  howItems.forEach(([title, body], idx) => {
+    const li = el('li');
+    const txt = el('div');
+    txt.append(el('strong', title + '. '), document.createTextNode(body));
+    li.append(el('span', String(idx + 1), 'how-num'), txt);
+    ol.append(li);
+  });
+  const lockNote = el('div', 'Original packages stay in place. Private imports stay in this tab and clear on reload.', 'insp-privacy-lock');
+  howSec.append(ol, lockNote);
+  panel.append(howSec);
+
+  const kFoot = el('div', undefined, 'insp-kbd-foot');
+  kFoot.append(el('span', 'Ctrl+↵ Copy · S Shortlist · C Compare'), el('span', latestMtime(s) ? `Modified ${latestMtime(s).slice(0, 10)}` : 'Metadata only'));
+  panel.append(kFoot);
+}
+
+function openInspectorSheet() {
+  if (matchMedia('(max-width: 1020px)').matches) {
+    $('inspector').classList.add('sheet-open');
+    $('inspectorBackdrop').hidden = false;
+  }
+}
+function closeInspectorSheet() {
+  $('inspector').classList.remove('sheet-open');
+  $('inspectorBackdrop').hidden = true;
 }
 
 function buildUsagePrompt(s, inst, agentKey) {
@@ -849,12 +1089,13 @@ async function showRawText(inst) {
   } catch (e) { pre.textContent = e.message; }
 }
 
-function inspect(id) {
+function inspect(id, openSheet = true) {
   if (!skillById.has(id)) return;
   selected = id;
   selectedInstance = null;
   if (activeTab !== 'library') switchTab('library', false);
   render();
+  if (openSheet) openInspectorSheet();
   syncUrlState();
 }
 
@@ -862,6 +1103,7 @@ function inspect(id) {
 function render() {
   if (!data) return;
   renderSummaryAndCounts();
+  renderTokenStrip();
   renderFacets();
   renderActiveChips();
   updateCompareBar();
@@ -919,6 +1161,7 @@ async function triggerRoute() {
     const res = await SkillAtlasData.request('/api/recommend?' + params, {signal: routeController.signal});
     if (version !== requestVersion) return;
     routeResults = res;
+    if (res.outcome === 'NO_MATCH') logGap(q);
     $('notice').textContent = res.notice;
     $('notice').hidden = false;
     $('sort').value = 'relevance';
@@ -968,6 +1211,7 @@ function switchTab(tab, updateUrl = true) {
   $('tabLibrary').hidden = tab !== 'library';
   $('tabDuplicates').hidden = tab !== 'duplicates';
   $('tabCompat').hidden = tab !== 'compat';
+  $('tabGraph').hidden = tab !== 'graph';
   $('tabTools').hidden = tab !== 'tools';
   $('tabDirectory').hidden = tab !== 'directory';
 
@@ -980,9 +1224,163 @@ function switchTab(tab, updateUrl = true) {
 
   if (tab === 'duplicates') renderDuplicates();
   if (tab === 'compat') renderCompatTab();
+  if (tab === 'graph') renderGraphTab();
   if (tab === 'tools') renderToolsTab();
   if (tab === 'directory') renderDirectory();
   if (updateUrl) syncUrlState();
+}
+
+// ---- Graph Diagnostics Tab (pure inline SVG, diagnostics only) ----
+function svgEl(tag, attrs = {}) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+}
+function renderGraphTab() {
+  document.querySelectorAll('[data-gmode]').forEach(b => b.classList.toggle('active', b.dataset.gmode === graphMode));
+  const legend = $('graphLegend');
+  const stage = $('graphStage');
+  const cards = $('graphCards');
+  legend.replaceChildren(); stage.replaceChildren(); cards.replaceChildren();
+
+  let nodes = [];
+  let edges = [];
+  let cardItems = [];
+
+  if (graphMode === 'relations') {
+    const rels = data.relations || [];
+    const names = [...new Set(rels.flatMap(r => [r.a, r.b]))];
+    nodes = names.map(nm => ({name: nm, skill: skillByName.get(nm), kind: 'relation'}));
+    edges = rels.map(r => ({from: r.a, to: r.b, type: r.type}));
+    legend.append(
+      el('span', `● ${nodes.length} connected skills`),
+      el('span', '— Complements (blue)'),
+      el('span', '-- Alternative to (amber)')
+    );
+    cardItems = rels.slice(0, 24).map(r => ({title: `${r.a} ↔ ${r.b}`, badge: r.type.replace('_', ' '), skill: skillByName.get(r.a), desc: r.type === 'complements' ? 'Complementary pair — often chained together.' : 'Overlapping alternative — pick one to avoid trigger noise.'}));
+  } else if (graphMode === 'conflicts') {
+    const confs = data.skills.filter(s => s.active_conflict);
+    nodes = confs.map(s => ({name: s.name, skill: s, kind: 'conflict'}));
+    for (let i = 0; i < confs.length; i++) {
+      for (let j = i + 1; j < confs.length; j++) {
+        if (confs[i].instances.some(a => confs[j].instances.some(b => a.provenance === b.provenance && a.source_tier === 'plugin'))) {
+          edges.push({from: confs[i].name, to: confs[j].name, type: 'conflict'});
+        }
+      }
+    }
+    legend.append(el('span', `● ${confs.length} active conflicts`), el('span', '— Share plugin source'));
+    cardItems = confs.map(s => ({title: s.name, badge: `${s.instances.length} copies`, skill: s, desc: s.instances.map(i => i.provenance).join(' · ')}));
+  } else if (graphMode === 'tombstones') {
+    const tombs = data.skills.filter(s => s.deprecated && s.redirect_to);
+    const seen = new Set();
+    for (const t of tombs) {
+      if (!seen.has(t.name)) { seen.add(t.name); nodes.push({name: t.name, skill: t, kind: 'deprecated'}); }
+      if (!seen.has(t.redirect_to) && skillByName.has(t.redirect_to)) { seen.add(t.redirect_to); nodes.push({name: t.redirect_to, skill: skillByName.get(t.redirect_to), kind: 'target'}); }
+      edges.push({from: t.name, to: t.redirect_to, type: 'redirect'});
+    }
+    legend.append(el('span', `● ${tombs.length} deprecated tombstone(s)`), el('span', '-- Redirects to replacement'));
+    cardItems = tombs.map(t => ({title: `${t.name} → ${t.redirect_to}`, badge: t.skl_id || 'Deprecated', skill: t, desc: t.description}));
+  } else {
+    const broken = data.skills.filter(s => (s.diagnostics?.broken_links || 0) > 0 || (s.diagnostics?.spec_issues || 0) > 0)
+      .sort((a, b) => (b.diagnostics?.broken_links || 0) - (a.diagnostics?.broken_links || 0));
+    nodes = broken.slice(0, 32).map(s => ({name: s.name, skill: s, kind: 'broken'}));
+    legend.append(el('span', `● ${broken.length} skills with broken links / spec warnings (showing top ${nodes.length} in SVG)`));
+    cardItems = broken.slice(0, 36).map(s => ({
+      title: s.name,
+      badge: `${s.diagnostics.broken_links} link · ${s.diagnostics.spec_issues} spec`,
+      skill: s,
+      desc: s.instances.map(i => i.provenance).join(' · ')
+    }));
+  }
+
+  if (!nodes.length) {
+    stage.append(el('div', 'No diagnostic items in this view.', 'empty-state'));
+    return;
+  }
+
+  const isDense = nodes.length > 24;
+  const W = isDense ? 1160 : 900;
+  const H = isDense ? 820 : Math.max(360, Math.min(540, Math.ceil(nodes.length / 8) * 100 + 160));
+  const cx = W / 2, cy = H / 2;
+  const rx = isDense ? 245 : Math.min(W * 0.4, 340);
+  const ry = isDense ? 245 : Math.min(H * 0.37, 195);
+  const pos = new Map();
+  nodes.forEach((n, idx) => {
+    const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+    pos.set(n.name, {x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry, angle});
+  });
+
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'graph-svg', role: 'img', 'aria-label': `Diagnostic graph for ${graphMode}`});
+  const edgeEls = [];
+  for (const e of edges) {
+    const p1 = pos.get(e.from), p2 = pos.get(e.to);
+    if (!p1 || !p2) continue;
+    let edgeEl;
+    if (isDense) {
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const pull = Math.min(0.68, Math.max(0.18, 0.65 - dist / (rx * 2.6)));
+      const qx = cx + (mx - cx) * pull, qy = cy + (my - cy) * pull;
+      edgeEl = svgEl('path', {d: `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`, class: 'g-edge g-edge-' + e.type});
+    } else {
+      edgeEl = svgEl('line', {x1: p1.x.toFixed(1), y1: p1.y.toFixed(1), x2: p2.x.toFixed(1), y2: p2.y.toFixed(1), class: 'g-edge g-edge-' + e.type});
+    }
+    edgeEls.push({el: edgeEl, from: e.from, to: e.to});
+    svg.append(edgeEl);
+  }
+  const nodeEls = [];
+  const colorVar = {relation: 'var(--accent)', conflict: 'var(--med)', deprecated: 'var(--high)', target: 'var(--low)', broken: 'var(--high)'};
+  for (const n of nodes) {
+    const p = pos.get(n.name);
+    const g = svgEl('g', {class: 'g-node', transform: `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`});
+    const r = isDense ? 6.5 : 10;
+    const circle = svgEl('circle', {r, fill: colorVar[n.kind] || 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2});
+    const label = n.name.length > (isDense ? 22 : 20) ? n.name.slice(0, isDense ? 20 : 18) + '…' : n.name;
+    let textNode;
+    if (isDense) {
+      const deg = (p.angle * 180) / Math.PI;
+      const flip = deg > 90 || deg < -90;
+      const rot = flip ? deg + 180 : deg;
+      textNode = svgEl('text', {
+        x: flip ? -12 : 12,
+        y: 3.5,
+        'text-anchor': flip ? 'end' : 'start',
+        transform: `rotate(${rot.toFixed(1)})`
+      });
+    } else {
+      textNode = svgEl('text', {x: 0, y: r + 13, 'text-anchor': 'middle'});
+    }
+    textNode.textContent = label;
+    const titleNode = svgEl('title'); titleNode.textContent = n.name;
+    g.append(titleNode, circle, textNode);
+    g.addEventListener('mouseenter', () => {
+      const linked = new Set([n.name]);
+      edgeEls.forEach(ed => {
+        const hit = ed.from === n.name || ed.to === n.name;
+        ed.el.classList.toggle('hi', hit);
+        ed.el.classList.toggle('dim', !hit);
+        if (hit) { linked.add(ed.from); linked.add(ed.to); }
+      });
+      nodeEls.forEach(nd => nd.el.classList.toggle('dim', !linked.has(nd.name)));
+    });
+    g.addEventListener('mouseleave', () => {
+      edgeEls.forEach(ed => ed.el.classList.remove('hi', 'dim'));
+      nodeEls.forEach(nd => nd.el.classList.remove('dim'));
+    });
+    if (n.skill) g.addEventListener('click', () => inspect(n.skill.id));
+    nodeEls.push({el: g, name: n.name});
+    svg.append(g);
+  }
+  stage.append(svg);
+
+  for (const c of cardItems) {
+    const card = el('article', undefined, 'graph-card');
+    const top = el('div', undefined, 'dup-card-head');
+    top.append(el('h3', c.title), el('span', c.badge, 'tag-pill'));
+    card.append(top, el('p', c.desc, 'muted-sm'));
+    if (c.skill) card.append(btn('Inspect', () => inspect(c.skill.id)));
+    cards.append(card);
+  }
 }
 
 function renderDuplicates() {
@@ -1064,6 +1462,54 @@ let toolsRendered = false;
 function renderToolsTab() {
   if (toolsRendered) return;
   toolsRendered = true;
+
+  // Scenario Presets A–F
+  const pGrid = $('scenarioPresets');
+  for (const sc of SCENARIO_PRESETS) {
+    const matchedSkills = sc.skills.map(n => skillByName.get(n)).filter(Boolean);
+    const tokSum = matchedSkills.reduce((n, s) => n + estTokens(s), 0);
+    const worstRisk = matchedSkills.length
+      ? matchedSkills.reduce((acc, s) => (RISK_ORDER[s.risk] > RISK_ORDER[acc] ? s.risk : acc), 'LOW')
+      : 'UNKNOWN';
+    const card = el('article', undefined, 'preset-card');
+    const top = el('div', undefined, 'preset-top');
+    top.append(el('h3', `Scenario ${sc.id}: ${sc.title}`), riskChip(worstRisk));
+    const meta = el('div', `${sc.agents} · ~${tokSum} est. tokens`, 'muted-sm');
+    const ol = el('ol', undefined, 'preset-steps');
+    for (const st of sc.steps) ol.append(el('li', st));
+    const sRow = el('div', undefined, 'preset-skills');
+    for (const nm of sc.skills) {
+      const sk = skillByName.get(nm);
+      if (sk) sRow.append(btn(nm, () => inspect(sk.id), 'preset-skill-btn'));
+      else sRow.append(el('span', nm, 'tag-pill'));
+    }
+    const acts = el('div', undefined, 'preset-actions');
+    acts.append(
+      btn('Save kit to shortlist', () => {
+        for (const sk of matchedSkills) saved.add(sk.id);
+        persistSaved();
+        renderSummaryAndCounts();
+        toast(`Saved ${matchedSkills.length} skills from Scenario ${sc.id}.`);
+      }, 'primary'),
+      btn('Load brief', () => {
+        $('briefTool').value = sc.toolId;
+        $('bTask').value = sc.title;
+        $('bSteps').value = sc.steps.join(' ');
+        updateBrief();
+        $('briefTitle').scrollIntoView({behavior: 'smooth'});
+      })
+    );
+    if (sc.publicKind) {
+      acts.append(btn(`Public ${sc.publicKind} →`, () => {
+        switchTab('directory');
+        $('dirKind').value = sc.publicKind;
+        renderDirectory();
+      }));
+    }
+    card.append(top, meta, ol, sRow, acts);
+    pGrid.append(card);
+  }
+
   const grid = $('toolsGrid');
   const sel = $('briefTool');
   for (const t of TOOLS_CATALOG) {
@@ -1092,6 +1538,16 @@ function renderToolsTab() {
     o.value = t.id;
     sel.append(o);
   }
+  // Restore saved Brief Builder draft (never lose form drafts)
+  try {
+    const draft = JSON.parse(localStorage.getItem('atlas-brief-draft') || '{}');
+    if (draft && typeof draft === 'object') {
+      if (draft.tool && TOOLS_CATALOG.some(t => t.id === draft.tool)) sel.value = draft.tool;
+      for (const [k, id] of [['task', 'bTask'], ['output', 'bOutput'], ['avoid', 'bAvoid'], ['steps', 'bSteps'], ['verify', 'bVerify']]) {
+        if (typeof draft[k] === 'string') $(id).value = draft[k].slice(0, 2000);
+      }
+    }
+  } catch {}
   sel.addEventListener('change', updateBrief);
   for (const id of ['bTask', 'bOutput', 'bAvoid', 'bSteps', 'bVerify']) $(id).addEventListener('input', updateBrief);
   updateBrief();
@@ -1122,6 +1578,16 @@ function updateBrief() {
     `Note: ${tool.access} · ${tool.cost}`
   ];
   $('briefOut').textContent = lines.join('\n');
+  try {
+    localStorage.setItem('atlas-brief-draft', JSON.stringify({
+      tool: $('briefTool').value,
+      task: $('bTask').value.slice(0, 2000),
+      output: $('bOutput').value.slice(0, 2000),
+      avoid: $('bAvoid').value.slice(0, 2000),
+      steps: $('bSteps').value.slice(0, 2000),
+      verify: $('bVerify').value.slice(0, 2000)
+    }));
+  } catch {}
 }
 
 // Opt-in Public Video Directory (710 repos, isolated)
@@ -1201,64 +1667,159 @@ function openCompare() {
   openModal('Compare skills', wrap);
 }
 
-// ---- Library Health & Export Modal ----
+// ---- Library Health, Update Diff, Opt-in Prune/Gaps & Export Modal ----
+function escHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+function buildHealthReportMarkdown() {
+  const insts = data.skills.flatMap(s => s.instances);
+  const ud = data.update_diff;
+  const lines = [
+    '# Skill Atlas Health Report',
+    '',
+    `- Snapshot: ${data.loaded_at}`,
+    `- Distinct skills: ${data.skills.length}`,
+    `- Total copies: ${insts.length}`,
+    `- Active conflicts: ${data.skills.filter(s => s.active_conflict).length}`,
+    `- Broken-link skills: ${data.skills.filter(s => (s.diagnostics?.broken_links || 0) > 0).length}`,
+    `- Deprecated tombstones: ${data.skills.filter(s => s.deprecated).length}`,
+    `- Shortlist: ${saved.size}`,
+    ''
+  ];
+  if (ud) {
+    lines.push(`## Update Diff (${ud.baseline_date} → ${ud.current_date})`, `- Added: ${ud.added_count}`, `- Removed to history: ${ud.removed_count}`, `- Tier moved: ${ud.moved_count}`, `- Changed multi-copy trees: ${ud.changed_count}`, '');
+  }
+  lines.push('## Active Conflicts', ...data.skills.filter(s => s.active_conflict).map(s => `- **${s.name}** (${s.instances.length} copies) — ${s.copy_diff?.identical_tree ? 'identical' : 'differs'}`));
+  return lines.join('\n');
+}
+function buildHealthReportHtml() {
+  const md = buildHealthReportMarkdown();
+  const rows = data.skills.filter(s => s.active_conflict || s.risk === 'ELEVATED' || s.deprecated).slice(0, 60)
+    .map(s => `<tr><td>${escHtml(s.name)}</td><td>${escHtml(RISK_LABEL[s.risk])}</td><td>${escHtml(s.active_conflict ? 'Active conflict' : s.deprecated ? 'Deprecated' : s.status)}</td><td>${s.instances.length}</td></tr>`).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Skill Atlas Health Report</title><style>body{font-family:system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;background:#f8fafc}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cbd5e1}th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}pre{background:#fff;border:1px solid #cbd5e1;padding:14px;border-radius:8px;white-space:pre-wrap;font-size:12.5px}</style></head><body><h1>Skill Atlas Health Report</h1><pre>${escHtml(md)}</pre><h2>Attention Queue (Conflicts, Restricted, Deprecated)</h2><table><thead><tr><th>Skill</th><th>Risk</th><th>Status</th><th>Copies</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+}
+
 function openHealthModal() {
   const wrap = el('div');
   const insts = data.skills.flatMap(s => s.instances);
   const byTier = {};
   for (const i of insts) byTier[SOURCE_LABELS[i.source_tier] || i.source_tier] = (byTier[SOURCE_LABELS[i.source_tier] || i.source_tier] || 0) + 1;
-  const byRisk = {NoFlags: 0, Medium: 0, Restricted: 0, Unknown: 0};
+  const byRisk = {'No flags': 0, Medium: 0, Restricted: 0, Unknown: 0};
   for (const s of data.skills) {
-    if (s.risk === 'LOW') byRisk.NoFlags++;
+    if (s.risk === 'LOW') byRisk['No flags']++;
     else if (s.risk === 'MODERATE') byRisk.Medium++;
     else if (s.risk === 'ELEVATED') byRisk.Restricted++;
     else byRisk.Unknown++;
   }
-  wrap.append(el('p', `Snapshot loaded: ${data.loaded_at}. Private paths, emails, raw hashes, and SKILL.md bodies are excluded from the public bundle. Local decision notes and shortlist stay strictly in browser localStorage.`, 'muted-sm'));
+  wrap.append(el('p', `Snapshot loaded: ${data.loaded_at}. Private paths, emails, raw hashes, and SKILL.md bodies are excluded from the public bundle.`, 'muted-sm'));
 
-  const dl = el('dl', undefined, 'kv-list');
-  dl.style.margin = '12px 0';
-  const add = (k, v) => dl.append(el('dt', k), el('dd', String(v)));
-  add('Distinct skills', data.skills.length);
-  add('Total copies / records', insts.length);
-  add('Active conflicts', data.skills.filter(s => s.active_conflict).length);
-  add('Deprecated tombstones', data.skills.filter(s => s.deprecated).length);
-  add('Shortlist saved', saved.size);
-  add('Decision notes saved', Object.keys(decisions).length);
-  for (const [k, v] of Object.entries(byTier)) add('Copies · ' + k, v);
-  for (const [k, v] of Object.entries(byRisk)) add('Risk · ' + k, v);
-  wrap.append(dl);
+  // 2-column polished grid
+  const grid = el('div', undefined, 'health-grid-2');
+  const boxA = el('div', undefined, 'health-box');
+  boxA.append(el('h3', 'Inventory & Health'));
+  const dlA = el('dl', undefined, 'kv-list');
+  const addA = (k, v) => dlA.append(el('dt', k), el('dd', String(v)));
+  addA('Distinct skills', data.skills.length);
+  addA('Total copies', insts.length);
+  addA('Active conflicts', data.skills.filter(s => s.active_conflict).length);
+  addA('Broken links', data.skills.filter(s => (s.diagnostics?.broken_links || 0) > 0).length);
+  addA('Tombstones', data.skills.filter(s => s.deprecated).length);
+  addA('Shortlist / Notes', `${saved.size} / ${Object.keys(decisions).length}`);
+  for (const [k, v] of Object.entries(byRisk)) addA('Risk · ' + k, v);
+  boxA.append(dlA);
+
+  const boxB = el('div', undefined, 'health-box');
+  boxB.append(el('h3', 'Copies by Source'));
+  const dlB = el('dl', undefined, 'kv-list');
+  for (const [k, v] of Object.entries(byTier)) dlB.append(el('dt', k), el('dd', String(v)));
+  boxB.append(dlB);
+  grid.append(boxA, boxB);
+  wrap.append(grid);
+
+  // Update Diff & Approval Checklist
+  const ud = data.update_diff;
+  if (ud) {
+    wrap.append(el('h3', `Update diff (${ud.baseline_date} → ${ud.current_date})`, 'health-sec-title'));
+    wrap.append(el('p', `+${ud.added_count} added · −${ud.removed_count} moved to history · ${ud.moved_count} tier shifted · ${ud.changed_count} multi-copy trees differ. Tick items after reviewing locally.`, 'muted-sm'));
+    const cl = el('div', undefined, 'diff-checklist');
+    const items = [
+      ...(ud.added_skills || []).slice(0, 20).map(n => [`add:${n}`, `+ Added: ${n}`]),
+      ...(ud.removed_skills || []).slice(0, 12).map(n => [`rem:${n}`, `− History: ${n}`]),
+      ...(ud.changed_trees || []).slice(0, 12).map(n => [`chg:${n}`, `~ Differs: ${n}`])
+    ];
+    for (const [key, label] of items) {
+      const lbl = el('label', undefined, 'diff-check-row');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = diffChecked.has(key);
+      cb.addEventListener('change', () => {
+        cb.checked ? diffChecked.add(key) : diffChecked.delete(key);
+        persistDiffChecked();
+      });
+      lbl.append(cb, document.createTextNode(label));
+      cl.append(lbl);
+    }
+    wrap.append(cl);
+  }
+
+  // Opt-in Local Usage Log (default OFF) -> Prune & Skill Gaps
+  const uRow = el('label', undefined, 'usage-toggle');
+  const uCb = document.createElement('input');
+  uCb.type = 'checkbox';
+  uCb.checked = usageOptIn;
+  uCb.addEventListener('change', () => {
+    usageOptIn = uCb.checked;
+    persistUsage();
+    toast(usageOptIn ? 'Local usage log enabled (browser only).' : 'Local usage log paused.');
+    openHealthModal();
+  });
+  uRow.append(uCb, document.createTextNode('Opt-in local usage tracking (logs prompt copies & NO_MATCH queries in this browser only — default OFF)'));
+  wrap.append(uRow);
+
+  if (usageOptIn) {
+    const activeUnused = data.skills.filter(s => getTier(s) === 'active' && !usageLog[s.id]);
+    wrap.append(el('p', `Prune hint: ${activeUnused.length} always-on skills have no local prompt-copy log yet. Review before archiving — never auto-deleted.`, 'muted-sm'));
+    if (skillGaps.length) {
+      wrap.append(el('p', `Skill gaps (NO_MATCH queries): ${skillGaps.slice(0, 8).join(', ')}`, 'muted-sm'));
+    }
+  }
 
   const actions = el('div', undefined, 'btn-row');
   actions.append(
-    btn('Export shortlist & notes (JSON)', () => {
+    btn('Health HTML', () => downloadText('skill-atlas-health-report.html', buildHealthReportHtml(), 'text/html'), 'primary'),
+    btn('Health MD', () => downloadText('skill-atlas-health-report.md', buildHealthReportMarkdown(), 'text/markdown')),
+    btn('Shortlist JSON', () => {
       const payload = {
         exported_at: new Date().toISOString(),
         shortlist: [...saved].map(id => skillById.get(id)?.name || id),
+        tiers: Object.fromEntries(Object.entries(tiers).map(([id, v]) => [skillById.get(id)?.name || id, v])),
         decisions: Object.fromEntries(Object.entries(decisions).map(([id, v]) => [skillById.get(id)?.name || id, v]))
       };
       downloadText('skill-atlas-decisions.json', JSON.stringify(payload, null, 2), 'application/json');
-    }, 'primary'),
-    btn('Export shortlist (Markdown)', () => {
+    }),
+    btn('Shortlist MD', () => {
       const lines = ['# Skill Atlas Shortlist', '', ...[...saved].map(id => {
         const s = skillById.get(id);
         return s ? `- **${s.name}** (${RISK_LABEL[s.risk]}) — ${s.description.slice(0, 140)}` : `- ${id}`;
       })];
       downloadText('skill-atlas-shortlist.md', lines.join('\n'), 'text/markdown');
     }),
-    btn('Clear local shortlist & notes', () => {
-      saved.clear();
-      savedElsewhere.clear();
+    btn('Clear local data', () => {
+      saved.clear(); savedElsewhere.clear();
       decisions = Object.create(null);
-      persistSaved();
-      persistDecisions();
+      tiers = Object.create(null);
+      diffChecked.clear();
+      usageLog = Object.create(null);
+      skillGaps = [];
+      usageOptIn = false;
+      persistSaved(); persistDecisions(); persistTiers(); persistDiffChecked(); persistUsage();
       render();
       $('modal').close();
-      toast('Local shortlist and decision notes cleared.');
-    })
+      toast('Local shortlist, tiers, diff checks, and notes cleared.');
+    }, 'btn-danger')
   );
   wrap.append(actions);
-  openModal('Library health & local data', wrap);
+  openModal('Library health, diff & local data', wrap);
 }
 
 function downloadText(name, content, type) {
@@ -1308,6 +1869,8 @@ function renderCmdk(q) {
   const actions = [
     ['Jump to Duplicates & conflicts', 'View active duplicate groups', () => switchTab('duplicates')],
     ['Jump to Compatibility matrix', '4-status matrix across 7 agents', () => switchTab('compat')],
+    ['Jump to Graph diagnostics', 'Relations, conflicts, tombstones & broken links', () => switchTab('graph')],
+    ['Jump to Scenario presets A–F', 'Must-chain kits & tools brief builder', () => switchTab('tools')],
     ['Jump to Tools & brief builder', '6 AI tools + copyable brief', () => switchTab('tools')],
     ['Jump to Public video directory', 'Opt-in 710 video repos', () => switchTab('directory')],
     ['Filter: Active conflicts', 'Show duplicate names in active roots', () => { switchTab('library'); quickView = 'conflicts'; render(); }],
@@ -1361,12 +1924,80 @@ document.addEventListener('keydown', e => {
     $('cmdkModal').open ? $('cmdkModal').close() : openCmdk();
     return;
   }
-  if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !$('modal').open && !$('cmdkModal').open) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && selected && skillById.has(selected) && activeTab === 'library' && !$('modal').open && !$('cmdkModal').open) {
+    const s = skillById.get(selected);
+    const inst = s.instances.find(i => i.id === selectedInstance) || s.instances[0];
+    logUsage(s.id);
+    copyText(buildUsagePrompt(s, inst, filters.agent || 'openai_codex'));
+    return;
+  }
+  if (e.key === 'Escape' && $('inspector').classList.contains('sheet-open')) {
+    closeInspectorSheet();
+    return;
+  }
+  const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+  if (e.metaKey || e.ctrlKey || e.altKey || inField || $('modal').open || $('cmdkModal').open || !data) return;
+
+  const key = e.key.toLowerCase();
+  if (key === '/') {
     e.preventDefault();
     switchTab('library');
     $('query').focus();
+    return;
+  }
+  if (gKeyPending) {
+    gKeyPending = false;
+    clearTimeout(gKeyTimer);
+    const map = {l: 'library', d: 'duplicates', m: 'compat', g: 'graph', t: 'tools', p: 'directory'};
+    if (map[key]) { e.preventDefault(); switchTab(map[key]); }
+    else if (key === 'h') { e.preventDefault(); openHealthModal(); }
+    return;
+  }
+  if (key === 'g') {
+    gKeyPending = true;
+    clearTimeout(gKeyTimer);
+    gKeyTimer = setTimeout(() => { gKeyPending = false; }, 900);
+    return;
+  }
+  if (activeTab === 'library') {
+    if (key === 'j' || key === 'k') {
+      const {list} = getFiltered();
+      const visible = list.slice(0, limit);
+      if (!visible.length) return;
+      const curIdx = Math.max(0, visible.findIndex(s => s.id === selected));
+      const nextIdx = key === 'j' ? Math.min(visible.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
+      e.preventDefault();
+      inspect(visible[nextIdx].id, false);
+      document.querySelector('.skill-row.selected')?.scrollIntoView({block: 'nearest'});
+    } else if (key === 's' && selected && skillById.has(selected)) {
+      e.preventDefault();
+      saved.has(selected) ? saved.delete(selected) : saved.add(selected);
+      persistSaved();
+      render();
+      toast(saved.has(selected) ? 'Added to shortlist.' : 'Removed from shortlist.');
+    } else if (key === 'c' && selected && skillById.has(selected)) {
+      e.preventDefault();
+      if (compare.has(selected)) compare.delete(selected);
+      else if (compare.size >= 3) { toast('Compare up to 3 skills at a time.'); return; }
+      else compare.add(selected);
+      updateCompareBar();
+      render();
+    }
   }
 });
+$('inspectorBackdrop').addEventListener('click', closeInspectorSheet);
+function applyDensity(next) {
+  density = next;
+  $('results').classList.toggle('compact', next === 'compact');
+  $('densityComfort').classList.toggle('active', next === 'comfort');
+  $('densityCompact').classList.toggle('active', next === 'compact');
+  $('densityComfort').setAttribute('aria-pressed', String(next === 'comfort'));
+  $('densityCompact').setAttribute('aria-pressed', String(next === 'compact'));
+  try { localStorage.setItem('atlas-density', next); } catch {}
+}
+$('densityComfort').addEventListener('click', () => applyDensity('comfort'));
+$('densityCompact').addEventListener('click', () => applyDensity('compact'));
+applyDensity(density);
 
 document.querySelectorAll('.rail-btn[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 $('toolsQuick').addEventListener('click', () => switchTab('tools'));
@@ -1438,6 +2069,24 @@ $('dupAllGroups').addEventListener('click', () => {
   renderDuplicates();
 });
 $('compatSearch').addEventListener('input', renderCompatTab);
+$('dormantBulk').addEventListener('click', () => {
+  let changed = 0;
+  for (const s of data.skills) {
+    if (!s.source_tiers.includes('active_local') && !s.source_tiers.includes('shared_agents') && !s.source_tiers.includes('builtin')) {
+      if (getTier(s) === 'active') { tiers[s.id] = 'dormant'; changed++; }
+    } else if (s.active_conflict) {
+      tiers[s.id] = 'dormant';
+      changed++;
+    }
+  }
+  persistTiers();
+  render();
+  toast(changed ? `Moved ${changed} non-active/conflicted skill(s) to Dormant tier.` : 'All non-active skills are already dormant/archived.');
+});
+document.querySelectorAll('[data-gmode]').forEach(b => b.addEventListener('click', () => {
+  graphMode = b.dataset.gmode;
+  renderGraphTab();
+}));
 for (const id of ['dirQuery', 'dirKind', 'dirSort']) {
   $(id).addEventListener(id === 'dirQuery' ? 'input' : 'change', () => { dirLimit = 48; renderDirectory(); });
 }

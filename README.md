@@ -4,7 +4,7 @@ A local-first, list-first AI skill decision layer built with pure HTML, CSS, and
 
 ## Current snapshot (19 December 2026)
 
-- **662 distinct skills / 701 catalogued copies** across:
+- **664 distinct skills / 703 catalogued copies** across:
   - Live local skill roots & plugins (`active_local`, `shared_agents`, `builtin`, `plugin`, `archived`)
   - Read-only `Downloads` skill ZIP archives (`downloads_zip` — inspected in memory, not installed)
   - Preserved **2026-11-18 live website snapshot** history (`snapshot_history` — 54 historical skills kept with `available: false`)
@@ -19,15 +19,19 @@ A local-first, list-first AI skill decision layer built with pure HTML, CSS, and
 - **Browser-only state:** Private JSON catalog imports (`?catalog=private`) and manual `SKILL.md` previews stay in tab memory and clear on reload. Only theme, shortlist IDs, and local decision notes are stored in `localStorage` (exportable as JSON/Markdown from **Health**).
 - **Honest risk evidence:** Static pattern checks never label a skill "Safe"; they report *"No flags"* alongside the 5-item evidence checklist (source/version, script counts, network flags, permission/exec flags, last reviewed date).
 
-## What's included (Design C · Phase 0–1)
+## What's included (Design C · Phase 0–2)
 
-- **List-first workspace + always-populated inspector** (light & dark mode)
+- **List-first workspace + always-populated inspector** (light & dark mode, `List`/`Dense` row density toggle, inline SVG layered-folio favicon, mobile slide-up bottom sheet)
+- **Keyboard-first navigation:** `Ctrl+K`/`⌘K` palette, `/` search focus, `J`/`K` step rows, `S` shortlist, `C` compare, `Ctrl+Enter` copy prompt, `G+L/D/M/G/T/P/H` view jumps, `Esc` close sheet
 - **Live faceted filter rail with counts** (Agent compatibility, Source, Domain, Risk level, Copy status) + Library health widget
+- **Dormant / searchable tier & estimated token budget bar** (`Always-on` vs `Dormant` vs `Archived`, `~chars/4` estimator + bulk non-active move)
+- **Graph diagnostics tab** (diagnostics only — list-first stays home): inline SVG views with node hover highlighting for Relations (`41` curved chord edges), Active Conflicts, Tombstones, and Broken Links (`27` skills)
 - **`Ctrl+K` / `⌘K` command palette** for BM25 skill jump, tab switching, and quick actions
 - **Browser BM25 + synonym task matcher** (`Find for a task`) with `C++`/`C#`-safe tokenizer, light stemming, and **Include unverified** toggle
 - **Duplicate & conflict groups** view with safe redacted copy-to-copy diff signals
 - **4-status agent compatibility matrix** (`Verified`, `Documented`, `Adaptable`, `Blocked/Incompatible`, `Unknown`) across 7 agents
-- **Tools catalog & brief builder** (Gemini Workspace, Claude, Codex, Google AI Studio, Antigravity, Manus) + default workflow plans
+- **Scenario presets A–F & Tools catalog + brief builder** (Gemini Workspace, Claude, Codex, Google AI Studio, Antigravity, Manus) with local auto-saved drafts + default workflow plans
+- **Upgraded 2-column Health modal:** snapshot update-diff checklist, **opt-in local usage tracking** (default OFF) for prune hints & `NO_MATCH` skill gaps, and **exportable HTML/Markdown Health Report** + shortlist JSON/MD
 - **Local decision history** (verdict + notes) & shortlist comparison (up to 3 skills)
 - **URL-synced state** for shareable deep links
 
@@ -38,6 +42,12 @@ A local-first, list-first AI skill decision layer built with pure HTML, CSS, and
 - Add `?catalog=private` to open the private local JSON import screen directly.
 
 Note: Hosting providers' standard static-delivery logging applies to initial asset loads; the app itself performs zero telemetry or outbound JavaScript requests.
+
+## Brand & identity
+
+- **Primary mark:** Smooth cubic-Bézier S-curve constellation (`assets/brand/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `any` + `maskable` 192/512 PWA icons, `safari-pinned-tab.svg`, `og-preview.png`) + relative `manifest.webmanifest`.
+- **Standalone kit:** `Skill-Atlas-Brand-Kit-v2/` lives outside this repo so motion assets (MP4/WebM/GIF/Lottie) and design templates never bloat deployments.
+- **Trademark note:** The name "Skill Atlas" is used by other products publicly; do a trademark check before any public commercial launch. This site is Dhruv's private, local-first catalog.
 
 ## Refreshing the catalog
 

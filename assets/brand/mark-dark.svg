@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Skill Atlas dark mark">
+  <rect width="512" height="512" rx="112" fill="#0A2540"/>
+  <path d="M108,396 Q256,464 404,396" fill="none" stroke="#93C5FD" stroke-width="13" stroke-linecap="round" opacity="0.85"/>
+  <path d="M134,422 Q256,476 378,422" fill="none" stroke="#93C5FD" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+  <path d="M256,66 C340,90 374,142 374,206 C374,252 316,256 256,256 C196,256 138,260 138,306 C138,370 172,422 256,446" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="256" cy="66" r="36" fill="#F5B301"/>
+  <circle cx="356" cy="128" r="28" fill="#FFFFFF"/>
+  <circle cx="374" cy="206" r="26" fill="#FFFFFF"/>
+  <circle cx="256" cy="256" r="31" fill="#FFFFFF"/>
+  <circle cx="138" cy="306" r="26" fill="#FFFFFF"/>
+  <circle cx="156" cy="384" r="28" fill="#FFFFFF"/>
+  <circle cx="256" cy="446" r="34" fill="#FFFFFF"/>
+</svg>

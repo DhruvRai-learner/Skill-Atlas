@@ -5,15 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#F4F6F9" id="themeColorMeta">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="Private, local-first AI skill library with live faceted search, 4-status compatibility matrix, copy diffs, and honest risk evidence.">
+<meta property="og:title" content="Skill Atlas — Private AI skill library">
+<meta property="og:description" content="Local-first AI skill catalog with faceted search, copy-to-copy diffs, graph diagnostics, and honest risk evidence.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://skill-atlas-puce.vercel.app/assets/brand/og-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./assets/brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/brand/apple-touch-icon.png">
+<link rel="mask-icon" href="./assets/brand/safari-pinned-tab.svg" color="#2563EB">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Skill Atlas — Private AI skill library</title>
-<link rel="stylesheet" href="./style.css?v=20261219-v2">
-<script src="./browser-data.js?v=20261219-v2" defer></script>
-<script src="./bundled-catalog.js?v=20261219-v2" defer></script>
-<script src="./video-directory.js?v=20261219-v2" defer></script>
-<script src="./web-mode.js?v=20261219-v2" defer></script>
-<script src="./app.js?v=20261219-v2" defer></script>
+<link rel="stylesheet" href="./style.css?v=20261220-brand">
+<script src="./browser-data.js?v=20261220-brand" defer></script>
+<script src="./bundled-catalog.js?v=20261220-brand" defer></script>
+<script src="./video-directory.js?v=20261220-brand" defer></script>
+<script src="./web-mode.js?v=20261220-brand" defer></script>
+<script src="./app.js?v=20261220-brand" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -21,11 +33,7 @@
 <header class="topbar">
   <a class="brand" href="./" aria-label="Skill Atlas home">
     <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="4" y="4" width="12" height="14" rx="2.5"/>
-        <path d="M9 8h4M9 12h3"/>
-        <path d="M16 8h2.5A1.5 1.5 0 0 1 20 9.5v9A1.5 1.5 0 0 1 18.5 20h-9A1.5 1.5 0 0 1 8 18.5V18"/>
-      </svg>
+      <img src="./assets/brand/favicon.svg" alt="" width="34" height="34">
     </span>
     <span class="brand-text">
       <strong>Skill Atlas</strong>
@@ -111,6 +119,10 @@
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
         <span>Matrix</span>
       </button>
+      <button class="rail-btn" data-tab="graph" type="button" title="Graph diagnostics (not home)" aria-label="Graph diagnostics" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 6.5 15.5 7M7.3 8.1l3.6 7.8M16.7 9.2l-3.6 6.7"/></svg>
+        <span>Graph</span>
+      </button>
       <button class="rail-btn" data-tab="tools" type="button" title="AI tools catalog & brief builder" aria-label="Tools and briefs" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.7 3.7Z"/></svg>
         <span>Tools</span>
@@ -181,6 +193,17 @@
 
       <!-- TAB 1: List-first Library + Always-populated Inspector -->
       <div id="tabLibrary" class="tab-panel">
+        <div class="token-strip" id="tokenStrip" aria-label="Estimated session token budget">
+          <div class="tok-info">
+            <strong id="tokActive">Est. — tokens</strong>
+            <span id="tokSub" class="muted-sm">always-on vs dormant searchable tier (~chars/4)</span>
+          </div>
+          <div class="tok-bar" aria-hidden="true"><i id="tokFill"></i></div>
+          <div class="tok-actions">
+            <span class="tag-pill ok" id="tokSave">— saved</span>
+            <button id="dormantBulk" class="link-btn" type="button" title="Move archived, ZIP, and non-active copies to Dormant tier in this browser">Dormant non-active</button>
+          </div>
+        </div>
         <div class="toolbar">
           <div class="view-pills" role="group" aria-label="Quick views">
             <button class="pill active" data-quick="all" type="button">All skills <span id="qAll">0</span></button>
@@ -217,6 +240,10 @@
               <option value="recent">Recently checked</option>
             </select>
           </label>
+          <div class="mode-seg density-seg" role="group" aria-label="Row density">
+            <button id="densityComfort" class="seg active" type="button" title="Comfortable rows" aria-label="Comfortable view" aria-pressed="true">List</button>
+            <button id="densityCompact" class="seg" type="button" title="Compact rows" aria-label="Compact view" aria-pressed="false">Dense</button>
+          </div>
         </div>
 
         <div id="activeChips" class="active-chips" hidden></div>
@@ -225,8 +252,8 @@
         <div class="list-inspector-grid">
           <div class="list-col">
             <div class="list-meta-bar">
-              <strong id="count" aria-live="polite">Loading…</strong>
-              <span id="resultMeta" class="muted-sm"></span>
+              <div><strong id="count" aria-live="polite">Loading…</strong> <span id="resultMeta" class="muted-sm"></span></div>
+              <span class="kbd-hint-bar" aria-hidden="true"><kbd>J</kbd><kbd>K</kbd> Move · <kbd>S</kbd> Save · <kbd>C</kbd> Compare</span>
             </div>
             <div id="results" class="skill-list" aria-label="Skills" aria-live="polite"></div>
             <div class="list-footer">
@@ -234,6 +261,7 @@
             </div>
           </div>
 
+          <div id="inspectorBackdrop" class="inspector-backdrop" hidden></div>
           <aside id="inspector" class="inspector" aria-label="Skill inspector">
             <div class="inspector-empty">
               <h2>Select a skill</h2>
@@ -271,6 +299,25 @@
         <div class="table-wrap" id="compatTableWrap"></div>
       </div>
 
+      <!-- TAB 3B: Graph Diagnostics (Diagnostics only — list-first remains home) -->
+      <div id="tabGraph" class="tab-panel" hidden>
+        <div class="panel-head">
+          <div>
+            <h1>Graph diagnostics <span class="tag-pill">Diagnostics only</span></h1>
+            <p class="muted-sm">Inspect conflicts, tombstone redirects, broken links, and curated skill relationships. List-first Library stays your default home.</p>
+          </div>
+          <div class="mode-seg" role="group" aria-label="Graph diagnostic view">
+            <button class="seg active" data-gmode="relations" type="button">Relations</button>
+            <button class="seg" data-gmode="conflicts" type="button">Conflicts</button>
+            <button class="seg" data-gmode="tombstones" type="button">Tombstones</button>
+            <button class="seg" data-gmode="broken" type="button">Broken links</button>
+          </div>
+        </div>
+        <div class="graph-legend" id="graphLegend"></div>
+        <div class="graph-stage" id="graphStage"></div>
+        <div class="graph-cards" id="graphCards"></div>
+      </div>
+
       <!-- TAB 4: AI Tools Catalog & Brief Builder (Report pp. 27–29) -->
       <div id="tabTools" class="tab-panel" hidden>
         <div class="panel-head">
@@ -279,11 +326,19 @@
             <p class="muted-sm">Pick the primary tool for the task — not by habit, by strength, surface, and access risk. Generate a ready brief before prompting.</p>
           </div>
         </div>
+        <section class="recipes-section" aria-labelledby="presetsTitle">
+          <h2 id="presetsTitle">Scenario presets A–F (must-chain task kits)</h2>
+          <p class="muted-sm" style="margin:4px 0 12px">Planning → Execution → Verification kits from Library v2.0. Load any kit into the brief builder or shortlist all matching skills in one click.</p>
+          <div id="scenarioPresets" class="presets-grid"></div>
+        </section>
         <div class="tools-grid" id="toolsGrid"></div>
         <section class="brief-builder" aria-labelledby="briefTitle">
           <div class="brief-head">
             <h2 id="briefTitle">Ready brief template</h2>
-            <select id="briefTool" aria-label="Select target AI tool"></select>
+            <div class="brief-head-right">
+              <span class="muted-sm" id="briefDraftStatus">Draft auto-saved locally</span>
+              <select id="briefTool" aria-label="Select target AI tool"></select>
+            </div>
           </div>
           <div class="brief-form">
             <label>Task / goal<textarea id="bTask" rows="2" placeholder="What outcome do you want?"></textarea></label>
@@ -345,6 +400,7 @@
   <div class="cmdk-foot">
     <span><kbd>↑↓</kbd> Navigate</span>
     <span><kbd>↵</kbd> Select</span>
+    <span><kbd>G</kbd>+<kbd>L/D/M/G/T/P</kbd> Jump</span>
     <span><kbd>ESC</kbd> Close</span>
     <span class="cmdk-right" id="cmdkMeta">Private · Local index</span>
   </div>

@@ -4,6 +4,7 @@
 *.py
 *.jpg
 *.png
+!assets/brand/*.png
 *.zip
 *.bak
 .vercel/

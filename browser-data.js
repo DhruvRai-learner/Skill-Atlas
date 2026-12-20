@@ -199,11 +199,19 @@
       const activeConflict = has(source, 'active_conflict')
         ? bool(source.active_conflict, 'active_conflict')
         : instances.filter(i => ['active_local', 'shared_agents', 'builtin', 'plugin'].includes(i.source_tier)).length > 1;
+      const diagRaw = isObj(own(source, 'diagnostics', null)) ? source.diagnostics : null;
+      const desc = text(own(source, 'description', ''), 'description');
+      const diagnostics = {
+        broken_links: diagRaw ? nonNegInt(Math.max(0, Number(own(diagRaw, 'broken_links', 0)) || 0), 'broken_links') : 0,
+        spec_issues: diagRaw ? nonNegInt(Math.max(0, Number(own(diagRaw, 'spec_issues', 0)) || 0), 'spec_issues') : 0,
+        missing_desc: diagRaw ? Boolean(own(diagRaw, 'missing_desc', false)) : !desc.trim(),
+        desc_len: diagRaw ? nonNegInt(Math.max(0, Number(own(diagRaw, 'desc_len', desc.length)) || 0), 'desc_len') : desc.length
+      };
 
       return {
         id,
         name: text(source.name, 'skill name', 512),
-        description: text(own(source, 'description', ''), 'description'),
+        description: desc,
         aliases: strList(own(source, 'aliases', []), 'aliases'),
         domains: strList(own(source, 'domains', []), 'domains'),
         dependencies: strList(own(source, 'dependencies', []), 'dependencies'),
@@ -216,6 +224,7 @@
         active_conflict: activeConflict,
         source_tiers: sourceTiers,
         copy_diff: copyDiff,
+        diagnostics,
         skl_id: has(source, 'skl_id') ? text(source.skl_id, 'skl_id', 32) : '',
         kind: has(source, 'kind') ? text(source.kind, 'kind', 32) : 'skill',
         deprecated: has(source, 'deprecated') ? bool(source.deprecated, 'deprecated') : false,
@@ -232,10 +241,17 @@
       return {path: text(own(raw, 'path', ''), 'scan path', 32768), exists: bool(own(raw, 'exists', false), 'scan availability'), skills_found: nonNegInt(own(raw, 'skills_found', 0), 'scan count')};
     });
 
+    const relRaw = own(root, 'relations', []);
+    const relations = Array.isArray(relRaw) ? relRaw.slice(0, 1000).filter(r => isObj(r) && typeof r.a === 'string' && typeof r.b === 'string' && ['complements', 'alternative_to'].includes(r.type)).map(r => ({a: r.a.slice(0, 256), b: r.b.slice(0, 256), type: r.type})) : [];
+    const udRaw = isObj(own(root, 'update_diff', null)) ? root.update_diff : null;
+    const update_diff = udRaw ? safeJSON(udRaw, budget) : null;
+
     return {
       skills,
       agents: {...AGENTS},
       scan,
+      relations,
+      update_diff,
       meta: isObj(own(root, 'meta', null)) ? safeJSON(root.meta, budget) : {},
       errors: strList(own(root, 'errors', []), 'catalog warnings', 1000),
       evidence: safeJSON(record(own(root, 'evidence', {}), 'evidence'), budget),
