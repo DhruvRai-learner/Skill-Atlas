@@ -130,8 +130,13 @@ const facetIds = ['agent','domain','source','risk','status','verification'];
 const shortDate = value => value?.match(/^\d{4}-\d{2}-\d{2}(?=T)/)?.[0] || value || 'Unknown';
 const sourceOf = copy => copy.provenance.trim() || 'Unspecified source';
 const hasValidation = copy => Object.keys(copy.validation).length > 0;
+let skillLevelAgents = false;
 const agentLabels = copy => (copy.taxonomy.compatible_agents?.labels || [])
     .filter(key => Object.hasOwn(data.agents, key));
+const labelsFor = (skill, copy) => skillLevelAgents ? skill.agents : agentLabels(copy);
+const filterScope = () => skillLevelAgents
+    ? 'Agent labels cover the skill. Source and evidence must match the same copy.'
+    : 'Source, agent and evidence must match the same copy.';
 const verificationLabels = copy => [hasValidation(copy) ? 'audited' : 'new', ...(!copy.available ? ['missing'] : [])];
 const groupStatus = skill => skill.instances.length > 1 ? [skill.status,'multiple'] : [skill.status];
 const searchText = new WeakMap();
@@ -156,9 +161,9 @@ const domains = {
 const domainName = name => Object.hasOwn(domains,name) ? domains[name] : human(name);
 const choiceGroups = new Map();
 const multiFilters = new Map();
-function preferredAgent(filter, copy) {
+function preferredAgent(filter, skill, copy) {
     if (!Array.isArray(filter)) return filter;
-    return filter.find(key => agentLabels(copy).includes(key)) || filter[0];
+    return filter.find(key => labelsFor(skill, copy).includes(key)) || filter[0];
 }
 function activeFilters() {
     return Object.fromEntries(facetIds.map(id => [id, multiFilters.get(id) ||
@@ -248,6 +253,8 @@ function jumpToSources() {
 }
 function setOverview() {
     const instances = data.skills.flatMap(skill=>skill.instances);
+    // The unified public export has no per-copy compatibility assessments.
+    skillLevelAgents = data.is_bundled && instances.every(copy => !copy.taxonomy.compatible_agents);
     const validated = instances.filter(hasValidation).length;
     const sources = new Set(instances.map(sourceOf));
     const labels = new Set(data.skills.flatMap(s=>s.domains));
@@ -275,7 +282,9 @@ function addOption(id,key,label) {
 }
 
 function copyValues(copy) {
-    return {source:[sourceOf(copy)], agent:agentLabels(copy), verification:verificationLabels(copy)};
+    const values = {source:[sourceOf(copy)], verification:verificationLabels(copy)};
+    if (!skillLevelAgents) values.agent = agentLabels(copy);
+    return values;
 }
 function misses(values, filters) {
     return Object.keys(values).filter(id => filters[id] &&
@@ -285,8 +294,7 @@ function matchesCopy(copy, filters) {
     return !misses(copyValues(copy), filters).length;
 }
 
-// Count distinct names passing every other filter. One copy must satisfy
-// all three copy filters. Group risk stays conservative across copies.
+// One copy must satisfy all copy filters. Count each skill once per choice.
 function filterSkills(candidates, countOptions=false) {
     const filters = activeFilters();
     const counts = countOptions && Object.fromEntries(facetIds.map(id => [id, new Map()]));
@@ -298,6 +306,7 @@ function filterSkills(candidates, countOptions=false) {
             risk: ['LOW','MODERATE','ELEVATED'].filter(level => riskOrder[skill.risk] <= riskOrder[level]),
             status: groupStatus(skill)
         };
+        if (skillLevelAgents) group.agent = skill.agents;
         const groupMisses = misses(group, filters);
         if (groupMisses.length > 1 || (!counts && groupMisses.length)) continue;
         const options = new Map();
@@ -401,7 +410,7 @@ function render(syncSelection=true) {
     $('count').hidden = !shortlistOnly && !routeResults && list.length === data.skills.length;
     if (!waitingForRoute) $('facetHelp').textContent = routeResults
         ? 'Counts cover returned task matches only. Run the task again after changing agent, risk or domain.'
-        : 'Counts show distinct skills. Source, agent and evidence must match the same copy.';
+        : 'Counts show distinct skills. ' + filterScope();
     $('count').textContent = waitingForRoute ? 'Finding skills…' : list.length + (list.length === 1 ? ' skill' : ' skills');
     $('resultMeta').textContent = waitingForRoute ? 'Checking the local catalog' : mode === 'route' && routeResults
         ? ($('sort').value === 'relevance' ? 'Ranked for your task' : 'Task matches, sorted by ' + $('sort').selectedOptions[0].textContent)
@@ -517,8 +526,8 @@ function copyNote(skill) {
 function copyRisk(copy) {
     return copy.package_verification === 'CHANGED' ? 'UNKNOWN' : copy.security.risk_level;
 }
-function compatibilityNames(copy) {
-    return agentLabels(copy).map(key => data.agents[key]);
+function compatibilityNames(skill, copy) {
+    return labelsFor(skill, copy).map(key => data.agents[key]);
 }
 function copyChecks(copy) {
     return {
@@ -542,7 +551,7 @@ function compareCopies(skill) {
             'Evidence date': shortDate(copy.evidence_date)
         };
         item.append(tag(copyRisk(copy) + ' risk',copyRisk(copy).toLowerCase()),keyValues(fields));
-        item.append(el('strong','Agent labels'),el('p',compatibilityNames(copy).join(', ') || 'Unknown'));
+        if (!skillLevelAgents) item.append(el('strong','Agent labels'),el('p',compatibilityNames(skill,copy).join(', ') || 'Unknown'));
         if (!data.is_bundled && !data.is_sample) item.append(el('p',copy.path,'path'));
         if (copy.id === selectedInstance) item.append(el('strong','Selected copy','current-copy'));
         else item.append(button('Inspect copy ' + (index+1), () => {
@@ -584,7 +593,7 @@ function sourceDetails(skill, instance, select) {
 }
 function compatibilityDetails(skill, copy) {
     const compat = section(data.is_sample ? 'Illustrative agent labels' : 'Agent compatibility');
-    const labels = compatibilityNames(copy);
+    const labels = compatibilityNames(skill, copy);
     if (labels.length) {
         const supported = el('ul',undefined,'agent-list');
         for (const label of labels) {
@@ -595,10 +604,12 @@ function compatibilityDetails(skill, copy) {
         compat.append(supported);
     }
     else {
-        compat.append(el('p','Compatibility unknown for this copy.'));
+        compat.append(el('p',skillLevelAgents ? 'Compatibility unknown for this skill.' : 'Compatibility unknown for this copy.'));
         if (skill.agents.length) compat.append(el('small','Labels elsewhere in this skill group do not verify this copy.'));
     }
-    compat.append(el('small',data.is_sample ? 'Sample labels demonstrate filtering.' : 'Recorded labels only. Confirm activation in your agent.'));
+    compat.append(el('small',data.is_sample ? 'Sample labels demonstrate filtering.' :
+        skillLevelAgents ? 'Labels apply to the skill as a whole. Confirm this copy works in your agent.' :
+        'Recorded labels only. Confirm activation in your agent.'));
     if (!data.is_sample) {
         const checks = el('details');
         checks.append(el('summary','Runtime checks'),keyValues(copyChecks(copy)));
@@ -742,14 +753,15 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
         option.value = key;
         agentSelect.append(option);
     }
-    agentSelect.value = preferredAgent(filters.agent,i) || previousAgent || 'openai_codex';
+    agentSelect.value = preferredAgent(filters.agent,s,i) || previousAgent || 'openai_codex';
     const prompt = el('pre');
     const support = el('small');
     const refresh = () => {
         const agent = agentSelect.value;
-        support.textContent = agentLabels(i).includes(agent)
-            ? 'This copy lists ' + data.agents[agent] + '. Check activation in your session.'
-            : 'No compatibility label for ' + data.agents[agent] + ' on this copy.';
+        const scope = skillLevelAgents ? 'skill' : 'copy';
+        support.textContent = labelsFor(s,i).includes(agent)
+            ? 'This ' + scope + ' lists ' + data.agents[agent] + '. Check activation in your session.'
+            : 'No compatibility label for ' + data.agents[agent] + ' on this ' + scope + '.';
         prompt.textContent = usageText(s,i,agent);
     };
     agentSelect.addEventListener('change',refresh);
@@ -878,7 +890,10 @@ function bundledHealth() {
     const counts={};
     for(const instance of instances)counts[instance.provenance]=(counts[instance.provenance]||0)+1;
     sources.append(keyValues(counts));
-    wrap.append(sources,el('p','Agent compatibility, risk, copies and validation states are historical catalog labels. New discoveries may have unknown compatibility or risk. This website does not run the laptop Python router or verify activation.'),el('p','Scope: reconciled inventory plus known per-user skill roots. Arbitrary project folders and versioned plugin caches are outside this inventory. Original packages remain in place.'),button('Open private catalog',()=>$('startOver').click()));
+    const available = instances.filter(copy => copy.available).length;
+    wrap.append(sources,el('p','Agent compatibility, risk, copies and validation states are historical catalog labels. This website does not run the laptop Python router or verify activation.'),
+        el('p',available+' of '+instances.length+' copies were available at the snapshot. The library also lists historical records, archive entries and research references. Use the evidence filter to find unavailable copies.'),
+        button('Open private catalog',()=>$('startOver').click()));
     openModal('Catalog coverage & provenance',wrap);
 }
 
@@ -976,7 +991,7 @@ for (const id of ['railHealth','evidenceBtn']) $(id).addEventListener('click',()
 $('railHelp').addEventListener('click',()=>{
     const guide = el('div');
     guide.append(el('p','Search with / or open the command palette with Ctrl+K or ⌘K. Use the arrow keys and Enter to inspect a skill. Escape closes a dialog.'),
-        el('p','Choose one or more options in a filter group. Source, compatibility and evidence must describe the same copy. A risk ceiling includes lower risks and excludes unknowns.'),
+        el('p','Choose one or more options in a filter group. ' + filterScope() + ' A risk ceiling includes lower risks and excludes unknowns.'),
         el('p','The bookmark saves a skill to this browser. Use the opposing arrows to compare up to three skills. Use skill prepares a request for your agent. Nothing runs automatically.'));
     openModal('How to use Skill Atlas',guide);
 });
