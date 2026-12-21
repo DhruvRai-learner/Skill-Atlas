@@ -295,6 +295,17 @@ kbd { border: 1px solid var(--rim); border-radius: 5px; background: var(--surfac
 .detail-actions button { flex: 1; padding-inline: 8px; }
 .detail-actions .primary { flex: 1.15; }
 .detail-actions button[aria-pressed="true"] { color: var(--action); }
+.recovery-note {
+  display: grid; gap: 4px; padding: 12px; margin-bottom: 16px;
+  background: var(--soft); border-radius: var(--radius-control);
+  color: var(--ink); font-size: var(--text-meta);
+}
+.related-list { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); }
+.related-link {
+  justify-content: space-between; text-align: left; font-size: var(--text-meta);
+  padding-inline: 12px; color: var(--action); overflow-wrap: anywhere;
+}
+.related-link .icon { flex: none; }
 .detail-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .detail-facts small { color: var(--muted); display: block; font-size: .75rem; }
 .detail-facts strong { display: block; font-size: var(--caption); font-weight: 600; }

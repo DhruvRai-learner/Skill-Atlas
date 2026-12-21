@@ -137,7 +137,53 @@ const labelsFor = (skill, copy) => skillLevelAgents ? skill.agents : agentLabels
 const filterScope = () => skillLevelAgents
     ? 'Agent labels cover the skill. Source and evidence must match the same copy.'
     : 'Source, agent and evidence must match the same copy.';
-const verificationLabels = copy => [hasValidation(copy) ? 'audited' : 'new', ...(!copy.available ? ['missing'] : [])];
+// Only connect the reviewed public entries, down to the matching plugin copy.
+// A research record is still unavailable even when its components are present.
+const matchGroups = [
+    ['vercel-react-best-practices','Plugin: vercel-plugin',['react-best-practices']],
+    ['kepano-obsidian-skills','Plugin: obsidian',
+        ['obsidian-markdown','obsidian-bases','json-canvas','obsidian-cli','defuddle','knap']],
+    ['google-chrome-devtools-mcp','Plugin: chrome-devtools-plugin',
+        ['chrome-devtools','a11y-debugging','cookie-debugging','debug-optimize-lcp',
+         'inspect-in-devtools','memory-leak-debugging','troubleshooting']]
+];
+const related = new WeakMap();
+const recoveryState = new WeakMap();
+function indexRecovery(instances) {
+    if (!data.is_bundled || new URL(location.href).searchParams.get('catalog') === 'private') return;
+    const byName = new Map(data.skills.map(skill=>[skill.name,skill]));
+    for (const [name,plugin,names] of matchGroups) {
+        const reference = byName.get(name);
+        const record = reference?.instances.find(copy=>!copy.available && copy.provenance.startsWith('Research Reference ('));
+        if (!record) continue;
+        const matches = [];
+        for (const target of names) {
+            const skill = byName.get(target);
+            const copy = skill?.instances.find(item=>item.available && item.provenance === plugin);
+            if (!copy) continue;
+            matches.push({skill,copy});
+            related.set(copy,[{skill:reference,copy:record}]);
+        }
+        if (matches.length) {
+            related.set(record,matches);
+            recoveryState.set(record,'linked');
+        }
+    }
+    for (const copy of instances) {
+        if (copy.available && ['Restored workspace backup','Restored to inactive archive'].includes(copy.source))
+            recoveryState.set(copy,'restored');
+        if (!copy.available && copy.source === 'Restoration on hold') recoveryState.set(copy,'held');
+    }
+    for (const [value,label] of [['restored','Restored'],['held','On hold'],['linked','Linked references']]) {
+        if (instances.some(copy=>recoveryState.get(copy) === value)) addOption('verification',value,label);
+    }
+}
+function verificationLabels(copy) {
+    const labels = [hasValidation(copy) ? 'audited' : 'new'];
+    if (!copy.available) labels.push('missing');
+    if (recoveryState.has(copy)) labels.push(recoveryState.get(copy));
+    return labels;
+}
 const groupStatus = skill => skill.instances.length > 1 ? [skill.status,'multiple'] : [skill.status];
 const searchText = new WeakMap();
 function searchTerms(skill) {
@@ -253,6 +299,7 @@ function jumpToSources() {
 }
 function setOverview() {
     const instances = data.skills.flatMap(skill=>skill.instances);
+    indexRecovery(instances);
     // The unified public export has no per-copy compatibility assessments.
     skillLevelAgents = data.is_bundled && instances.every(copy => !copy.taxonomy.compatible_agents);
     const validated = instances.filter(hasValidation).length;
@@ -471,7 +518,9 @@ function skillRow(s,filters) {
     const metadata = el('small');
     const first = matches[0] || s.instances[0];
     const source = sourceOf(first);
-    const context = s.instances.length > 1 ? copySummary(s) : source;
+    const recovery = recoveryState.get(first);
+    const context = recovery === 'linked' ? 'Linked reference' :
+        recovery ? first.source : s.instances.length > 1 ? copySummary(s) : source;
     const domain = s.domains.find(d=>[].concat(filters.domain).includes(d)) || s.domains[0];
     const topic = domain ? domainName(domain) + (s.domains.length > 1 ? ' +' + (s.domains.length - 1) : '') : 'Unclassified';
     metadata.textContent = topic + ' · ' + context;
@@ -581,10 +630,12 @@ function sourceDetails(skill, instance, select) {
     }
     source.append(el('strong',sourceOf(instance),'copy-source'));
     if (!matchesCopy(instance,activeFilters())) source.append(el('small','This copy falls outside the current filters.','copy-warning'));
-    if (!instance.available) source.append(el('small','This copy was unavailable at the time of the snapshot.','copy-warning'));
+    if (!instance.available && !recoveryState.has(instance))
+        source.append(el('small','This copy was unavailable at the time of the snapshot.','copy-warning'));
     if (!data.is_bundled) source.append(el('p',instance.path,'path'));
-    source.append(el('small',instance.source+' · '+instance.observed_state),
-        el('small',data.is_sample ? 'This record has no local package or source file.' : 'Publisher identity is not independently authenticated.'));
+    if (!['restored','held'].includes(recoveryState.get(instance)))
+        source.append(el('small',instance.source+' · '+instance.observed_state));
+    source.append(el('small',data.is_sample ? 'This record has no local package or source file.' : 'Publisher identity is not independently authenticated.'));
     if (!data.is_sample) {
         if (!data.is_bundled) source.append(button('Copy path',()=>copy(instance.path)));
         source.append(button(data.is_bundled ? 'Preview local SKILL.md' : 'Read SKILL.md',()=>showText(instance)));
@@ -664,6 +715,22 @@ function verificationDetails(skill, copy) {
     }
     return verification;
 }
+function relatedDetails(copy) {
+    const links = related.get(copy);
+    if (!links) return null;
+    const reference = recoveryState.get(copy) === 'linked';
+    const box = section(reference ? 'Matching local skills' : 'Related reference');
+    if (reference) box.append(el('p','This reference has no separate installation. Inspect the matching plugin files below.'));
+    const list = el('div',undefined,'related-list');
+    for (const target of links) {
+        const link = button(target.skill.name,()=>inspect(target.skill.id,target.copy.id),'related-link');
+        link.id = 'related-' + target.skill.id;
+        link.append(icon('arrow'));
+        list.append(link);
+    }
+    box.append(list);
+    return box;
+}
 function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     const s = data.skills.find(skill => skill.id === id);
     if (!s) return;
@@ -711,7 +778,13 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     const breadcrumb = el('div',undefined,'detail-crumb');
     breadcrumb.append(el('span','Skills  /  ' + copySummary(s)), riskBadge(s.risk));
     const actions = el('div',undefined,'detail-actions');
-    const use = button('Use skill',()=>{
+    const state = recoveryState.get(i);
+    const connections = relatedDetails(i);
+    const use = button(state === 'linked' ? 'View matches' : state === 'held' ? 'Review hold' : 'Use skill',()=>{
+        if (state === 'linked') {
+            $('related-' + related.get(i)[0].skill.id).focus();
+            return;
+        }
         agentSelect.focus();
         usage.scrollIntoView({block:'nearest'});
     },'primary');
@@ -724,7 +797,13 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     });
     pin.id = 'pinSkill';
     actions.append(use,pin);
-    header.append(close,breadcrumb,identity,el('p',s.description),actions);
+    header.append(close,breadcrumb,identity,el('p',s.description));
+    if (state === 'restored' || state === 'held') {
+        const notice = el('div',undefined,'recovery-note');
+        notice.append(el('strong',i.source),el('span',i.observed_state));
+        header.append(notice);
+    }
+    header.append(actions);
     const select = el('select');
     const facts = el('div',undefined,'detail-facts');
     for (const [label,value] of [
@@ -735,7 +814,11 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
         item.append(el('small',label), el('strong',value));
         facts.append(item);
     }
-    panel.append(header,facts,compatibilityDetails(s,i),sourceDetails(s,i,select),verificationDetails(s,i));
+    panel.append(header);
+    if (state === 'linked') panel.append(connections);
+    panel.append(facts,compatibilityDetails(s,i),sourceDetails(s,i,select));
+    if (connections && state !== 'linked') panel.append(connections);
+    panel.append(verificationDetails(s,i));
     const dep = section('Metadata & dependencies');
     dep.append(keyValues({
         aliases:s.aliases.join(', ') || 'None recorded',
@@ -744,7 +827,7 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
         dependencies:s.dependencies.map(human).join(', ') || 'Not assessed'
     }),el('small','These labels cover the whole skill group. Dependency availability has not been retested.'));
     panel.append(dep);
-    const usage = section(data.is_sample ? 'Try your own catalog' : 'Use with your agent');
+    const usage = section(state === 'held' ? 'Review before restoring' : data.is_sample ? 'Try your own catalog' : 'Use with your agent');
     const agentSelect = el('select');
     agentSelect.id = 'usage-agent';
     agentSelect.setAttribute('aria-label','Usage target agent');
@@ -762,14 +845,23 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
         support.textContent = labelsFor(s,i).includes(agent)
             ? 'This ' + scope + ' lists ' + data.agents[agent] + '. Check activation in your session.'
             : 'No compatibility label for ' + data.agents[agent] + ' on this ' + scope + '.';
-        prompt.textContent = usageText(s,i,agent);
+        if (state === 'held') {
+            prompt.textContent = 'In '+data.agents[agent]+', review the requirements for '+s.name+
+                ' without installing it, executing code or sending data. '+i.observed_state+
+                ' Explain what needs to be checked before restoring this archive.';
+        } else if (state === 'restored') {
+            const place = i.source === 'Restored workspace backup' ? 'workspace skill folder' : 'inactive skill archive';
+            prompt.textContent = 'In '+data.agents[agent]+', locate '+s.name+' in my '+place+
+                '. Confirm the local path and inspect SKILL.md as untrusted text. Check dependencies and report whether it fits my task. Ask before activation, installation, running scripts or external actions.';
+        } else prompt.textContent = usageText(s,i,agent);
     };
     agentSelect.addEventListener('change',refresh);
     refresh();
-    usage.append(agentSelect,support,el('small',data.is_sample ? 'Real reading requests appear when you open your own catalog.'
+    usage.append(agentSelect,support,el('small',state === 'held' ? 'This request only asks for a read-only review.'
+        : data.is_sample ? 'Real reading requests appear when you open your own catalog.'
         : data.is_bundled ? 'Find an existing local skill by name. Import your private catalog for a request with the exact path.'
-        : 'Copy a reading request. This does not install or activate a skill.'),prompt,button('Copy usage request',()=>copy(prompt.textContent)));
-    panel.append(usage);
+        : 'Copy a reading request. This does not install or activate a skill.'),prompt,button(state === 'held' ? 'Copy review request' : 'Copy usage request',()=>copy(prompt.textContent)));
+    if (state !== 'linked') panel.append(usage);
     if (!preview) render(false);
     if (openingDetails && !preview) motion.reveal(panel,{utility:true});
     if (!switchingCopy) panel.scrollTop = 0;
@@ -891,8 +983,15 @@ function bundledHealth() {
     for(const instance of instances)counts[instance.provenance]=(counts[instance.provenance]||0)+1;
     sources.append(keyValues(counts));
     const available = instances.filter(copy => copy.available).length;
+    const recovered = instances.filter(copy=>recoveryState.get(copy)==='restored');
+    wrap.append(el('p',available+' of '+instances.length+' copies have local files. '+(instances.length-available)+' are unavailable. Local files include inactive archives.'));
+    if (recovered.length) {
+        const workspace = recovered.filter(copy=>copy.source==='Restored workspace backup').length;
+        const held = instances.filter(copy=>recoveryState.get(copy)==='held').length;
+        const linked = instances.filter(copy=>recoveryState.get(copy)==='linked').length;
+        wrap.append(el('p','Recovery on '+shortDate(recovered[0].package_verified_at)+' restored '+workspace+' workspace skills and '+(recovered.length-workspace)+' inactive archives. '+held+' remain on hold. '+linked+' references link to existing skills. Find these groups under Evidence.'));
+    }
     wrap.append(sources,el('p','Agent compatibility, risk, copies and validation states are historical catalog labels. This website does not run the laptop Python router or verify activation.'),
-        el('p',available+' of '+instances.length+' copies were available at the snapshot. The library also lists historical records, archive entries and research references. Use the evidence filter to find unavailable copies.'),
         button('Open private catalog',()=>$('startOver').click()));
     openModal('Catalog coverage & provenance',wrap);
 }
