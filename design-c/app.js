@@ -16,8 +16,54 @@ try {
 } catch {}
 let storedTheme;
 try { storedTheme = localStorage.getItem('atlas-theme'); } catch {}
-function icon(name) {
-    const paths = {
+// Only locally authored geometry enters the SVG. Catalog text selects from fixed keys.
+const iconPaths = Object.freeze({
+        openai_codex: 'M12 2 21 7v10l-9 5-9-5V7Z M7 9l3 3-3 3m5 0h5',
+        claude_code: 'M12 2v20M2 12h20M3.4 7l17.2 10M7 3.4l10 17.2M3.4 17 20.6 7M7 20.6 17 3.4',
+        google_antigravity: 'M2 18c5 0 5.4-14 10-14s5 14 10 14c-5.7 0-7.4-6-10-6s-4.3 6-10 6Z',
+        gemini_cli: 'M12 2Q13 11 22 12 13 13 12 22 11 13 2 12 11 11 12 2Z',
+        cursor: 'm12 2 9 5v10l-9 5-9-5V7Z M3 7h18l-9 5v10L3 7Z',
+        github_copilot: 'M4 12V8q0-5 8-5t8 5v9q-8 8-16 0zM4 7q7-3 8 1 1-4 8-1M4 9q4 6 8-1 4 7 8 1M4 12H2v5h2m16 0h2v-5h-2M9 15v2m6-2v2',
+        opencode: 'M4 3h16v18H4z M9 8h6v8H9z M9 11h6',
+        palette: 'M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6h2c6 0 4-12-6-12ZM7 13h.4m.8-4.5h.4M12 6.8h.4m3.5 2h.4',
+        book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14',
+        chip: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+        briefcase: 'M3 7h18v13H3zM8 7V4h8v3M3 12q9 4 18 0M12 13v3',
+        cloud: 'M7 19a5 5 0 1 1-.7-10A6.5 6.5 0 0 1 19 10a4.6 4.6 0 0 1-1 9Z',
+        terminal: 'M3 4h18v16H3ZM7 9l3 3-3 3m6 0h4',
+        phone: 'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10 5h4m-3 13h2',
+        package: 'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+        archive: 'M3 4h18v5H3zM5 9v11h14V9m-9 4h4',
+        plug: 'M8 3v5m8-5v5M5 8h14m-2 0v4a5 5 0 0 1-10 0V8m5 9v4',
+        people: 'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20q0-5 7-5t7 5m0-15a3.5 3.5 0 0 1 0 6.5M19 15q3 1 3 5',
+        layout: 'M3 4h18v16H3zM3 9h18M10 9v11',
+        figma: 'M12 3H9a3 3 0 0 0 0 6h6a3 3 0 0 0 0-6h-3v15a3 3 0 1 1-3-3h3M9 9a3 3 0 0 0 0 6m9-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+        crystal: 'M4 17 7 7l8-5 5 10-6 10-9-2Z M15 2l-4 10 3 10M7 7l4 5-7 5',
+        triangle: 'M12 4 22 20H2Z',
+        branch: 'M8 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm0 14a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM21 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM5.5 7.5v9M18.5 9c0 7-11 2-11 8',
+        video: 'M3 6h12v12H3zM15 10l6-4v12l-6-4Z',
+        film: 'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10',
+        sound: 'M3 10v4m4.5-8v12M12 2v20m4.5-14v8m4.5-6v4',
+        image: 'M3 3h18v18H3zM3 17l5-5 4 4 4-6 5 7M11 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+        slides: 'M2 4h20M4 4v13h16V4M12 17v3m-4 1 4-1 4 1M8 13V9m4 4v-2m4 2V8',
+        trend: 'M3 4v16h18M6 15l5-5 3 3 7-8m-5 0h5v5',
+        card: 'M3 5h18v14H3zM3 10h18M7 15h3',
+        lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+        bug: 'M7 9a5 5 0 0 1 10 0v6a5 5 0 0 1-10 0ZM7 9h10M12 13v7M8 3l2 2m4 0 2-2M3 7l4 3m10 0 4-3M3 13h4m10 0h4M3 20l4-3m10 0 4 3',
+        checklist: 'M9 5H5v16h14V5h-4M9 3h6v4H9zm0 11 2 2 4-5',
+        activity: 'M2 12h5l3-9 4 18 3-9h5',
+        game: 'M8 6h8q4 0 5 7l1 5q-1 4-6-2H8q-5 6-6 2l1-5q1-7 5-7ZM6 11h4m-2-2v4m7-1h.3M18 10h.3',
+        idea: 'M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4',
+        chat: 'M3 4h18v13H9l-6 4ZM7 9h10M7 13h6',
+        health: 'M12 21C8 18 2 14 2 9a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-6 9-10 12ZM6 12h3l2-3 2 5 2-2h3',
+        gaugeLow: 'M4 19a10 10 0 1 1 16 0ZM12 15l-6-3',
+        gaugeMid: 'M4 19a10 10 0 1 1 16 0ZM12 15V8',
+        reset: 'M3 5v6h6M3 11a9 9 0 1 1 2 7',
+        sort: 'M8 3v18l-4-4m12 4V3l4 4',
+        alert: 'M12 3 22 21H2Z M12 9v5m0 3v.2',
+        pause: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM10 9v6m4-6v6',
+        restore: 'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
+        info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.3',
         grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
         bookmark: 'M6 4h12v17l-6-4-6 4V4Z',
         compare: 'M8 4 3 9l5 5M3 9h14m-1 1 5 5-5 5m5-5H7',
@@ -52,8 +98,11 @@ function icon(name) {
         close: 'm6 6 12 12M18 6 6 18',
         moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
         sun: 'M12 3V1M12 23v-2M3 12H1M23 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'
-    };
+});
+function icon(name) {
+    const key = Object.hasOwn(iconPaths,name) ? name : 'document';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('data-icon',key);
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
@@ -64,10 +113,15 @@ function icon(name) {
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('class', 'icon');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', paths[name] || paths.document);
+    path.setAttribute('d', iconPaths[key]);
     svg.append(path);
     return svg;
 }
+function withIcon(node, name) {
+    node.insertBefore(icon(name),node.firstChild);
+    return node;
+}
+for (const node of document.querySelectorAll('[data-symbol]')) withIcon(node,node.dataset.symbol);
 function applyTheme(dark) {
     document.body.classList.toggle('dark', dark);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -205,6 +259,26 @@ const domains = {
     hardware_electronics:'Hardware & electronics', business_workflow:'Business workflows'
 };
 const domainName = name => Object.hasOwn(domains,name) ? domains[name] : human(name);
+const domainMotifs = {
+    ai_ml:['memory','teal'], design_creative:['palette','rose'],
+    security_reverse_engineering:['shield','slate'], software_engineering:['code','blue'],
+    data_engineering:['data','teal'], devops_infrastructure:['cloud','blue'],
+    productivity_knowledge:['book','indigo'], research_science:['flask','teal'],
+    hardware_electronics:['chip','slate'], business_workflow:['briefcase','amber']
+};
+const riskIcons = {LOW:'gaugeLow',MODERATE:'gaugeMid',ELEVATED:'alert',UNKNOWN:'help'};
+function sourceIcon(source) {
+    if (/^Snapshot history:/i.test(source)) return 'restore';
+    if (/^Plugin:/i.test(source)) return 'plug';
+    if (/^Research Reference/i.test(source)) return 'book';
+    if (/^(Archived|Downloads ZIP)/i.test(source)) return 'archive';
+    if (/^Shared/i.test(source)) return 'people';
+    if (/Antigravity/i.test(source)) return 'google_antigravity';
+    if (/Codex/i.test(source)) return 'openai_codex';
+    if (/Claude Code/i.test(source)) return 'claude_code';
+    if (/Gemini CLI/i.test(source)) return 'gemini_cli';
+    return 'folder';
+}
 const choiceGroups = new Map();
 const multiFilters = new Map();
 function preferredAgent(filter, skill, copy) {
@@ -239,7 +313,12 @@ function buildChoices(id, limit) {
             else multiFilters.delete(id);
             changeFilter(id);
         });
-        label.append(control,text,count);
+        label.append(control);
+        if (id === 'agent') label.append(icon(option.value));
+        if (id === 'domain') label.append(icon(Object.hasOwn(domainMotifs,option.value) ? domainMotifs[option.value][0] : 'grid'));
+        if (id === 'source') label.append(icon(sourceIcon(option.value)));
+        if (id === 'risk') label.append(icon(riskIcons[option.value]));
+        label.append(text,count);
         group.append(label);
         entries.push({control,count,label,option});
     }
@@ -258,6 +337,7 @@ function showChoices(state) {
     });
     if (toggle) {
         toggle.textContent = expanded ? 'Show fewer' : 'Show all ' + entries.length;
+        toggle.append(icon('down'));
         toggle.setAttribute('aria-expanded',expanded);
     }
 }
@@ -465,9 +545,9 @@ function render(syncSelection=true) {
     $('results').replaceChildren();
     if (!list.length) {
         const empty = el('div', undefined, 'empty');
-        const resetButton = button('Reset filters', reset);
+        const resetButton = withIcon(button('Reset filters', reset),'reset');
         resetButton.id = 'empty-reset';
-        empty.append(el('h2', waitingForRoute ? 'Finding suitable skills' : 'No matching skills'),
+        empty.append(icon(waitingForRoute ? 'target' : 'search'),el('h2', waitingForRoute ? 'Finding suitable skills' : 'No matching skills'),
             el('p', waitingForRoute
                 ? 'Matching your task against the local catalog. Reset filters to cancel this search.'
                 : mode === 'route'
@@ -476,32 +556,86 @@ function render(syncSelection=true) {
         $('results').append(empty);
     }
     if (selected && $('pinSkill')) {
-        $('pinSkill').textContent = saved.has(selected) ? 'Shortlisted' : 'Shortlist';
+        $('pinSkill').replaceChildren(icon('bookmark'),el('span',saved.has(selected) ? 'Shortlisted' : 'Shortlist'));
         $('pinSkill').setAttribute('aria-pressed',saved.has(selected));
     }
     const filters = activeFilters();
     for (const skill of list.slice(0, limit)) $('results').append(skillRow(skill,filters));
     $('more').hidden = list.length <= limit;
     $('more').textContent = 'Show next ' + Math.min(40, Math.max(0, list.length - limit)) + ' skills';
+    $('more').append(icon('down'));
     if (restoreId) focusControl(restoreId);
 }
+// A recognizable tool or task takes precedence over broad, often overlapping domains.
 const motifs = [
-    [/accessibility|a11y/,'access','blue'], [/browser|web-|internet/,'globe','indigo'],
-    [/memory|machine.learning|neural/,'memory','teal'], [/orchestrat|workflow|network/,'network','amber'],
-    [/optimiz|performance|speed/,'bolt','rose'], [/customiz|settings|config/,'tune','slate'],
-    [/^ai-|agent|llm|model|prompt/,'robot','blue'], [/science|research|alpha|biol/,'flask','teal'],
-    [/data|sql|airflow|storage/,'data','teal'], [/design|creative|writing/,'pen','rose'],
-    [/engineer|api|coding|code|frontend|backend/,'code','blue'], [/security|audit/,'shield','slate']
+    [/accessibility|a11y|wcag|screen-reader/,'access','blue'],
+    [/business-analyst|legal-advisor|office-suite|risk-manager/,'briefcase','amber'],
+    [/sports-|nutrition|focus-my-energy/,'health','rose'],
+    [/conversation|chat-sdk|linkedin|^x-(read|pulse|automation)/,'chat','blue'],
+    [/^c4-|istio|linkerd|nx-workspace|microservices|queues|projection-patterns/,'network','amber'],
+    [/^uv$|^uv-|python-packaging|deps-upgrade/,'package','teal'],
+    [/^julia-|api-design|firebase-basics|event-store-design/,'code','blue'],
+    [/biomolecular|^ncbi-|^embl-|^ucsc-|predictingthepast/,'flask','teal'],
+    [/google-drive|^gdrive$|storage|runtime-cache|turborepo-caching/,'data','teal'],
+    [/blockchain|nft-|defi-protocol/,'network','indigo'],
+    [/stream-clips/,'film','rose'], [/json-canvas|wardrobe|vintage-engineering/,'palette','rose'],
+    [/\bfigma\b/,'figma','rose'], [/\bobsidian\b|vault-deep/,'crystal','indigo'],
+    [/\bvercel\b/,'triangle','slate'], [/\bantigravity\b/,'google_antigravity','blue'],
+    [/\bclaude\b/,'claude_code','amber'], [/\bgemini\b/,'gemini_cli','blue'],
+    [/\bcodex\b/,'openai_codex','slate'], [/\bcursor(rules)?\b/,'cursor','slate'],
+    [/\bcopilot\b/,'github_copilot','slate'], [/\bopencode\b/,'opencode','slate'],
+    [/android|ios-|swiftui|flutter|mobile|react-native|xcode/,'phone','teal'],
+    [/esp32|embedded|hardware|arm-cortex|firmware|device-hub/,'chip','slate'],
+    [/music|voice|sound|podcast|audio/,'sound','indigo'],
+    [/broll|reel|motion|rough-cut|ffmpeg|manim|captions|vlog|resolve-scripting/,'film','rose'],
+    [/video|youtube/,'video','rose'], [/image|illustration|photograph/,'image','amber'],
+    [/game|godot|minecraft|\bunity\b/,'game','indigo'],
+    [/slides|presentation/,'slides','amber'], [/pdf|docx|gdocs|document|openai-docs/,'document','slate'],
+    [/auth\b|credential|secrets|permission|payment-security/,'lock','amber'],
+    [/security|audit|malware|threat|attack|revers|binary-analysis|firewall|compliance/,'shield','slate'],
+    [/billing|payment|stripe|paypal|gumroad/,'card','teal'],
+    [/market|finance|sales|startup|metrics-calculation|quant-|competitive|cost-|backtesting/,'trend','teal'],
+    [/team-|hr-|customer|employment|collaboration|meeting|speaking-coach/,'people','blue'],
+    [/debug|troubleshoot|error-|crashlytics/,'bug','rose'],
+    [/testing|\btest\b|playwright|\btdd\b|verification|review|validator/,'checklist','teal'],
+    [/chrome|devtools|browser|web-search|internet|\bdomains\b/,'globe','indigo'],
+    [/incident|slo-|observability|monitor|grafana|tracing|on-call/,'activity','rose'],
+    [/git(hub|lab)?\b|changelog|monorepo/,'branch','indigo'],
+    [/cloud|devops|kubernetes|k8s|terraform|helm-|deploy|hosting|infrastructure|cdn-/,'cloud','blue'],
+    [/conductor|track-management|orchestrat|workflow|network|swarm|architect|mermaid|service-mesh/,'network','amber'],
+    [/memory|machine-learning|neural|context-manager|context-management|embedding|^ml(ops)?-/,'memory','teal'],
+    [/optimiz|performance|speed|automat|zapier/,'bolt','amber'],
+    [/customiz|settings|config|env-vars|theme/,'tune','slate'],
+    [/mcp|plugin|composio|integration/,'plug','indigo'],
+    [/package|dependency|installer|skill-creator|skill-atlas/,'package','amber'],
+    [/bash|shell|command|cli\b|terminal|statusline/,'terminal','slate'],
+    [/literature|notes|notebook|knowledge|reference|tutorial|lesson|markdown/,'book','indigo'],
+    [/science|research|alpha|biol|protein|cheminformatics|foldseek|pymol|rdkit/,'flask','teal'],
+    [/data|sql|airflow|storage|firestore|dbt-|vector-index/,'data','teal'],
+    [/\bseo\b|search|find-skills/,'search','teal'], [/ideas?|brainstorm|perspectives/,'idea','amber'],
+    [/writing|writer|article|copywriting|content|antislop-human/,'pen','rose'],
+    [/design-system|brand|creative|taste|illustrator/,'palette','rose'],
+    [/\b(ui|ux)\b|antislop|design|tailwind|bootstrap|layout/,'layout','rose'],
+    [/\bai\b|agent|llm|model|prompt|langchain|rag-/,'robot','blue'],
+    [/engineer|\bapi\b|coding|code|frontend|backend|django|golang|go-concurrency|haskell|java|scala|programming|development/,'code','blue']
 ];
+function skillMotif(s) {
+    const name = s.name.toLowerCase().replaceAll('_','-');
+    const match = motifs.find(([pattern])=>pattern.test(name));
+    if (match) return [match[1],match[2]];
+    const domain = s.domains.find(key=>Object.hasOwn(domainMotifs,key));
+    return domain ? domainMotifs[domain] : ['document','slate'];
+}
 function skillIcon(s) {
-    const [,shape,tone] = motifs.find(([pattern])=>pattern.test(s.name.toLowerCase())) || [null,'stack','indigo'];
+    const [shape,tone] = skillMotif(s);
     const node = el('span',undefined,'skill-icon tone-' + tone);
     node.append(icon(shape));
     return node;
 }
 function riskBadge(risk) {
     const name = risk[0] + risk.slice(1).toLowerCase();
-    return el('span',name + (data.is_sample ? ' sample risk' : ' risk'),'risk-badge ' + risk.toLowerCase());
+    const symbol = riskIcons[risk];
+    return withIcon(el('span',name + (data.is_sample ? ' sample risk' : ' risk'),'risk-badge ' + risk.toLowerCase()),symbol);
 }
 function skillRow(s,filters) {
     const matches = s.instances.filter(copy => matchesCopy(copy, filters));
@@ -558,7 +692,11 @@ function skillRow(s,filters) {
     if (mode === 'route' && rec) row.append(el('p',rec.engine + ' · score ' + rec.score + ' · ' + rec.reasons.join(' · '),'reason'));
     return row;
 }
-function section(title){const s=el('section',undefined,'detail-section');s.append(el('h3',title));return s;}
+function section(title,symbol='folder'){
+    const s=el('section',undefined,'detail-section');
+    s.append(withIcon(el('h3',title),symbol));
+    return s;
+}
 function keyValues(obj){const dl=el('dl');for(const [k,v] of Object.entries(obj)){dl.append(el('dt',human(k)),el('dd',typeof v==='object'?JSON.stringify(v):String(v)));}return dl;}
 function copySummary(skill) {
     const n = skill.instances.length;
@@ -590,7 +728,7 @@ function compareCopies(skill) {
     const grid = el('div', undefined, 'copies-grid');
     content.append(el('p', copyNote(skill)), el('p', 'These records describe each copy at the time of the catalog checks. Agent labels alone do not verify activation.', 'muted'), grid);
     skill.instances.forEach((copy, index) => {
-        const item = section('Copy ' + (index+1) + ' · ' + sourceOf(copy));
+        const item = section('Copy ' + (index+1) + ' · ' + sourceOf(copy),sourceIcon(sourceOf(copy)));
         const fields = {
             'At snapshot': copy.available ? 'Available' : 'Unavailable',
             'Recorded risk': copy.security.risk_level,
@@ -626,7 +764,7 @@ function sourceDetails(skill, instance, select) {
         });
         select.value = instance.id;
         select.addEventListener('change', () => inspect(skill.id,select.value));
-        source.append(select, button('Compare copies',()=>compareCopies(skill),'copy-compare'));
+        source.append(select, withIcon(button('Compare copies',()=>compareCopies(skill),'copy-compare'),'compare'));
     }
     source.append(el('strong',sourceOf(instance),'copy-source'));
     if (!matchesCopy(instance,activeFilters())) source.append(el('small','This copy falls outside the current filters.','copy-warning'));
@@ -637,19 +775,19 @@ function sourceDetails(skill, instance, select) {
         source.append(el('small',instance.source+' · '+instance.observed_state));
     source.append(el('small',data.is_sample ? 'This record has no local package or source file.' : 'Publisher identity is not independently authenticated.'));
     if (!data.is_sample) {
-        if (!data.is_bundled) source.append(button('Copy path',()=>copy(instance.path)));
-        source.append(button(data.is_bundled ? 'Preview local SKILL.md' : 'Read SKILL.md',()=>showText(instance)));
+        if (!data.is_bundled) source.append(withIcon(button('Copy path',()=>copy(instance.path)),'copy'));
+        source.append(withIcon(button(data.is_bundled ? 'Preview local SKILL.md' : 'Read SKILL.md',()=>showText(instance)),'document'));
     }
     return source;
 }
 function compatibilityDetails(skill, copy) {
-    const compat = section(data.is_sample ? 'Illustrative agent labels' : 'Agent compatibility');
-    const labels = compatibilityNames(skill, copy);
+    const compat = section(data.is_sample ? 'Illustrative agent labels' : 'Agent compatibility','robot');
+    const labels = labelsFor(skill, copy);
     if (labels.length) {
         const supported = el('ul',undefined,'agent-list');
-        for (const label of labels) {
+        for (const key of labels) {
             const entry = el('li');
-            entry.append(icon('tick'),el('span',label));
+            entry.append(icon(key),el('span',data.agents[key]));
             supported.append(entry);
         }
         compat.append(supported);
@@ -676,7 +814,7 @@ function compatibilityDetails(skill, copy) {
     return compat;
 }
 function verificationDetails(skill, copy) {
-    const verification = section('Risk & verification');
+    const verification = section('Risk & verification','shield');
     if (data.is_sample) {
         verification.append(el('p','The sample risk label is illustrative. No files have been audited, tested, or verified.'),tag(skill.risk+' sample risk'));
         return verification;
@@ -696,7 +834,8 @@ function verificationDetails(skill, copy) {
         NOT_CHECKED:'No package comparison recorded.',
         UNAVAILABLE:'Package unavailable for comparison.'
     }[copy.package_verification];
-    verification.append(el('p',comparison,'package-check'));
+    const status = {MATCH:'tick',CHANGED:'alert',NOT_CHECKED:'help',UNAVAILABLE:'unknown'}[copy.package_verification];
+    verification.append(withIcon(el('p',comparison,'package-check'),status));
     if (copy.package_verification !== 'NOT_CHECKED')
         verification.append(el('small','Package comparison date: ' + shortDate(copy.package_verified_at)));
     verification.append(el('small','Validation record date: ' + copy.evidence_date),
@@ -719,7 +858,7 @@ function relatedDetails(copy) {
     const links = related.get(copy);
     if (!links) return null;
     const reference = recoveryState.get(copy) === 'linked';
-    const box = section(reference ? 'Matching local skills' : 'Related reference');
+    const box = section(reference ? 'Matching local skills' : 'Related reference','link');
     if (reference) box.append(el('p','This reference has no separate installation. Inspect the matching plugin files below.'));
     const list = el('div',undefined,'related-list');
     for (const target of links) {
@@ -788,7 +927,7 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
         agentSelect.focus();
         usage.scrollIntoView({block:'nearest'});
     },'primary');
-    use.append(icon('arrow'));
+    use.append(icon(state === 'linked' ? 'link' : state === 'held' ? 'pause' : 'arrow'));
     const pin = button(saved.has(s.id) ? 'Shortlisted' : 'Shortlist',()=>{
         saved.has(s.id) ? saved.delete(s.id) : saved.add(s.id);
         persist();
@@ -800,7 +939,7 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     header.append(close,breadcrumb,identity,el('p',s.description));
     if (state === 'restored' || state === 'held') {
         const notice = el('div',undefined,'recovery-note');
-        notice.append(el('strong',i.source),el('span',i.observed_state));
+        notice.append(withIcon(el('strong',i.source),state === 'held' ? 'pause' : 'restore'),el('span',i.observed_state));
         header.append(notice);
     }
     header.append(actions);
@@ -819,7 +958,7 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     panel.append(facts,compatibilityDetails(s,i),sourceDetails(s,i,select));
     if (connections && state !== 'linked') panel.append(connections);
     panel.append(verificationDetails(s,i));
-    const dep = section('Metadata & dependencies');
+    const dep = section('Metadata & dependencies','package');
     dep.append(keyValues({
         aliases:s.aliases.join(', ') || 'None recorded',
         domains:s.domains.map(human).join(', ') || 'Unclassified',
@@ -827,7 +966,9 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
         dependencies:s.dependencies.map(human).join(', ') || 'Not assessed'
     }),el('small','These labels cover the whole skill group. Dependency availability has not been retested.'));
     panel.append(dep);
-    const usage = section(state === 'held' ? 'Review before restoring' : data.is_sample ? 'Try your own catalog' : 'Use with your agent');
+    const usage = section(state === 'held' ? 'Review before restoring' : data.is_sample ? 'Try your own catalog' : 'Use with your agent',state === 'held' ? 'pause' : 'terminal');
+    const agentField = el('div',undefined,'agent-field');
+    const agentMark = el('span');
     const agentSelect = el('select');
     agentSelect.id = 'usage-agent';
     agentSelect.setAttribute('aria-label','Usage target agent');
@@ -841,6 +982,7 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     const support = el('small');
     const refresh = () => {
         const agent = agentSelect.value;
+        agentMark.replaceChildren(icon(agent));
         const scope = skillLevelAgents ? 'skill' : 'copy';
         support.textContent = labelsFor(s,i).includes(agent)
             ? 'This ' + scope + ' lists ' + data.agents[agent] + '. Check activation in your session.'
@@ -857,10 +999,11 @@ function inspect(id, instanceId=null, keepFocus=false, preview=false) {
     };
     agentSelect.addEventListener('change',refresh);
     refresh();
-    usage.append(agentSelect,support,el('small',state === 'held' ? 'This request only asks for a read-only review.'
+    agentField.append(agentMark,agentSelect);
+    usage.append(agentField,support,el('small',state === 'held' ? 'This request only asks for a read-only review.'
         : data.is_sample ? 'Real reading requests appear when you open your own catalog.'
         : data.is_bundled ? 'Find an existing local skill by name. Import your private catalog for a request with the exact path.'
-        : 'Copy a reading request. This does not install or activate a skill.'),prompt,button(state === 'held' ? 'Copy review request' : 'Copy usage request',()=>copy(prompt.textContent)));
+        : 'Copy a reading request. This does not install or activate a skill.'),prompt,withIcon(button(state === 'held' ? 'Copy review request' : 'Copy usage request',()=>copy(prompt.textContent)),'copy'));
     if (state !== 'linked') panel.append(usage);
     if (!preview) render(false);
     if (openingDetails && !preview) motion.reveal(panel,{utility:true});
