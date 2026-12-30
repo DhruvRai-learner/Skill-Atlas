@@ -3,6 +3,7 @@
 A local-first, list-first AI skill decision layer built with pure HTML, CSS, and JavaScript (no build step, no CDN, no analytics, no backend).
 
 ## Current snapshot (19 December 2026)
+<img width="1280" height="640" alt="Social-preview" src="https://github.com/user-attachments/assets/73f2483a-9c62-4fd4-a392-18316ef7c369" />
 
 - **664 distinct skills / 703 catalogued copies** across:
   - Live local skill roots & plugins (`active_local`, `shared_agents`, `builtin`, `plugin`, `archived`)
